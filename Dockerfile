@@ -50,14 +50,16 @@ RUN npm install --global @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} \
  && if [ "$INSTALL_OPENCODE" = "true" ]; then npm install --global opencode-ai@${OPENCODE_VERSION}; fi \
  && corepack enable \
  && rm -rf /root/.npm
-# Grok Build ships as a single binary from xAI's installer. It installs into a
-# throwaway home; the binary is copied onto the system PATH.
+# Grok Build ships from xAI's installer, which puts a launcher and its versions
+# in the installing user's home. It installs into /opt/grok, readable by the
+# agent user, and the launcher is linked onto the system PATH.
 RUN if [ "$INSTALL_GROK" = "true" ]; then \
-      mkdir -p /tmp/grok-install \
-      && curl -fsSL https://x.ai/cli/install.sh | HOME=/tmp/grok-install bash \
-      && install -m 0755 "$(find /tmp/grok-install -type f -name grok -perm -u+x | head -n 1)" /usr/local/bin/grok \
-      && rm -rf /tmp/grok-install \
-      && grok --version; \
+      curl -fsSL https://x.ai/cli/install.sh | HOME=/opt/grok bash; \
+      launcher="$(find /opt/grok \( -type f -o -type l \) -name grok | head -n 1)"; \
+      if [ -z "$launcher" ]; then echo "grok not found after install:"; find /opt/grok -maxdepth 4; exit 1; fi; \
+      chmod -R a+rX /opt/grok \
+      && ln -sf "$launcher" /usr/local/bin/grok \
+      && { grok --version || { echo "grok --version failed. Installed files:"; find /opt/grok -maxdepth 5 -exec ls -ld {} +; exit 1; }; }; \
     fi
 
 # The unprivileged user the agents, workflow commands and the web shell run as.
