@@ -5,6 +5,7 @@
  */
 import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { RunEvent } from '../api.ts';
+import { agentLabel } from '../agents.ts';
 import { clipText, mergeOutput, TEXT_PREVIEW_CHARS } from '../run-log.ts';
 import { CodeBlock } from './CodeBlock.tsx';
 import { Markdown } from './Markdown.tsx';
@@ -79,21 +80,28 @@ function describe(event: RunEvent): { label: string; tone?: string; body: ReactN
       return { label: 'Block skipped', tone: 'heading', body: `${data.name}: ${data.reason}` };
     case 'condition':
       return { label: data.result ? 'Condition true' : 'Condition false', tone: data.result ? 'good' : 'attention', body: <><code>{data.expression}</code>{data.goTo ? ` → continues with ${data.goTo === '$end' ? 'the end of the run' : data.goTo}` : ''}</> };
+    case 'agent_prompt':
     case 'claude_prompt':
       // `source` says why the prompt is not the workflow's (see docs/PAUSE_BEFORE.md). Older runs do not have it.
       return { label: data.source && data.source !== 'workflow' ? `Prompt (${data.source})` : 'Prompt', body: <LongText as="markdown" text={String(data.prompt ?? '')} /> };
     case 'prompt_edited':
-      return { label: 'Prompt edited before run', body: 'You changed the prompt at the pause. Claude gets your version this time.' };
+      return { label: 'Prompt edited before run', body: 'You changed the prompt at the pause. The agent gets your version this time.' };
     case 'prompt_override_set':
       return { label: 'Prompt set for this run', body: 'This block uses the prompt you set on the run page, until you go back to the workflow prompt.' };
     case 'prompt_override_cleared':
       return { label: 'Prompt reset', body: "This block uses the workflow's prompt again." };
+    case 'agent_text':
     case 'claude_text':
-      return { label: 'Claude', tone: 'claude', body: <LongText as="markdown" text={String(data.text ?? '')} /> };
+      return { label: agentLabel(data.agent), tone: 'claude', body: <LongText as="markdown" text={String(data.text ?? '')} /> };
+    case 'agent_tool':
     case 'claude_tool':
       return { label: 'Tool call', body: <Collapsible summary={<code>{data.tool}</code>}>{() => <LongText language="json" text={json(data.input)} />}</Collapsible> };
+    case 'agent_tool_result':
     case 'claude_tool_result':
       return { label: data.isError ? 'Tool error' : 'Tool result', tone: data.isError ? 'bad' : undefined, body: <Collapsible summary={firstLine(String(data.output))}>{() => <LongText text={String(data.output)} />}</Collapsible> };
+    case 'agent_new_session':
+    case 'claude_new_session':
+      return { label: 'New conversation', body: String(data.reason ?? '') };
     case 'command':
       return { label: 'Command', body: <CodeBlock className="command-line" language="bash" code={String(data.command ?? '')} /> };
     case 'output':

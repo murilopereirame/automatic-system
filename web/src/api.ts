@@ -10,12 +10,24 @@ export interface BlockType {
   type: string;
   title: string;
   description: string;
+  /** Kept for older formulas, not offered when adding a block. */
+  legacy?: boolean;
   fields: FieldSpec[];
+}
+
+/** A built-in coding agent a "Run agent" block can use. */
+export interface AgentInfo {
+  id: string;
+  title: string;
+  description: string;
+  authVariables: string[];
+  egressHosts: string[];
 }
 
 export interface Meta {
   stepTypes: BlockType[];
   triggerTypes: BlockType[];
+  agents: AgentInfo[];
 }
 
 /** What the editor sends when saving a workflow. */

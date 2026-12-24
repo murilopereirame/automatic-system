@@ -6,6 +6,7 @@
  */
 import { listWorkflows } from './store/workflows.js';
 import { config } from './config.js';
+import { agentEgressHosts } from './agents/index.js';
 
 export interface BlockedConnection {
   host: string;
@@ -17,13 +18,13 @@ let blocked: BlockedConnection[] = [];
 
 /**
  * Hosts the sandbox may reach: the always-allowed ones plus what the enabled
- * workflows ask for. The gateway cannot tell runs apart, so the list is the
+ * workflows ask for, including the hosts of the agents their blocks use. The gateway cannot tell runs apart, so the list is the
  * union over all enabled workflows.
  */
 export function currentAllowList(): string[] {
   const fromWorkflows = listWorkflows()
     .filter((workflow) => workflow.enabled)
-    .flatMap((workflow) => workflow.definition.environment.network.allow);
+    .flatMap((workflow) => [...workflow.definition.environment.network.allow, ...agentEgressHosts(workflow.definition)]);
   return [...new Set([...config.egressAlwaysAllow, ...fromWorkflows])];
 }
 

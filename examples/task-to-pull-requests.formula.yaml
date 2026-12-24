@@ -166,7 +166,7 @@ steps:
   # Read-only: in "default" permission mode a headless run is refused every tool
   # that is not listed, so Claude can look but not change anything yet.
   - id: plan
-    type: claude
+    type: agent
     name: Plan the change (read only)
     with:
       cwd: "."
@@ -209,7 +209,7 @@ steps:
 
   # ── Implement ──────────────────────────────────────────────────────────────
   - id: reproduce
-    type: claude
+    type: agent
     name: Reproduce the bug with a failing test
     if: "contains(steps.plan.output.result, 'KIND: bug')"
     with:
@@ -220,7 +220,7 @@ steps:
         in the plan. Do not fix the bug yet and do not commit.
 
   - id: implement_backend
-    type: claude
+    type: agent
     name: Implement the backend
     if: "contains(steps.plan.output.result, 'BACKEND: yes')"
     with:
@@ -231,7 +231,7 @@ steps:
         and commit in backend/ when they pass.
 
   - id: handoff
-    type: claude
+    type: agent
     name: Write the API contract for the frontend
     if: "contains(steps.plan.output.result, 'BACKEND: yes') && contains(steps.plan.output.result, 'FRONTEND: yes')"
     with:
@@ -239,7 +239,7 @@ steps:
       prompt: Use the frontend-handoff skill to write handoff/frontend-contract.md from the backend changes you just committed.
 
   - id: implement_frontend
-    type: claude
+    type: agent
     name: Implement the frontend
     if: "contains(steps.plan.output.result, 'FRONTEND: yes')"
     with:
@@ -251,7 +251,7 @@ steps:
         and commit in frontend/.
 
   - id: self_review
-    type: claude
+    type: agent
     name: Review the change and fix what is wrong
     with:
       cwd: "."
@@ -274,7 +274,7 @@ steps:
       command: npm run lint && npm test
 
   - id: backend_fix
-    type: claude
+    type: agent
     name: Fix the backend checks
     if: "contains(steps.plan.output.result, 'BACKEND: yes') && !steps.backend_checks.output.passed"
     with:
@@ -303,7 +303,7 @@ steps:
       command: npm run lint && npm run build
 
   - id: frontend_fix
-    type: claude
+    type: agent
     name: Fix the frontend checks
     if: "contains(steps.plan.output.result, 'FRONTEND: yes') && !steps.frontend_checks.output.passed"
     with:
@@ -378,7 +378,7 @@ steps:
       onReject: self_review
 
   - id: verify
-    type: claude
+    type: agent
     name: Verify on staging
     with:
       cwd: "."
@@ -407,14 +407,14 @@ steps:
 
   # ── Pull requests ──────────────────────────────────────────────────────────
   - id: pr_title
-    type: claude
+    type: agent
     name: Write the PR title
     with:
       cwd: "."
       prompt: Use the pr-description skill. Answer with the pull request title only, one line, nothing else.
 
   - id: backend_pr_body
-    type: claude
+    type: agent
     name: Write the backend PR description
     if: "contains(steps.changes.output.output, 'backend=changed')"
     with:
@@ -422,7 +422,7 @@ steps:
       prompt: Use the pr-description skill to write the description of the backend pull request (the changes in backend/), including how it was tested and verified on staging. Answer with the description only.
 
   - id: frontend_pr_body
-    type: claude
+    type: agent
     name: Write the frontend PR description
     if: "contains(steps.changes.output.output, 'frontend=changed')"
     with:

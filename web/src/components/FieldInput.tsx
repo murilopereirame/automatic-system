@@ -15,12 +15,14 @@ interface Props {
   earlierSteps: { id: string; label: string }[];
   /** All other blocks of the workflow, offered for `target` fields. */
   otherSteps?: { id: string; label: string }[];
+  /** Built-in and custom agents, offered for `agent` fields. */
+  agents?: { id: string; label: string }[];
 }
 
 /** Value of a `target` field that ends the run. The server knows it as END_OF_RUN. */
 const END_OF_RUN = '$end';
 
-export function FieldInput({ field, value, onChange, secretNames, earlierSteps, otherSteps = [] }: Props) {
+export function FieldInput({ field, value, onChange, secretNames, earlierSteps, otherSteps = [], agents = [] }: Props) {
   const current = value ?? field.default ?? '';
   const text = String(current);
 
@@ -49,6 +51,21 @@ export function FieldInput({ field, value, onChange, secretNames, earlierSteps, 
         </select>
       );
       break;
+    case 'agent': {
+      // A name that is not listed (a template, or an agent that was removed) stays selectable, so it is not lost.
+      const listed = agents.some((agent) => agent.id === text);
+      input = (
+        <select value={text} onChange={(event) => onChange(event.target.value)}>
+          {agents.map((agent) => (
+            <option key={agent.id} value={agent.id}>
+              {agent.label}
+            </option>
+          ))}
+          {!listed && <option value={text}>{text}</option>}
+        </select>
+      );
+      break;
+    }
     case 'step':
       input = (
         <select value={text} onChange={(event) => onChange(event.target.value)}>

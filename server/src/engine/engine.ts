@@ -39,6 +39,7 @@ import { getWorkflow } from '../store/workflows.js';
 import { evaluate, truthy } from '../expression.js';
 import { END_OF_RUN } from '../steps/condition.js';
 import { getStepType } from '../steps/index.js';
+import { isAgentStep } from '../steps/agent.js';
 import { planApply, type ApplyPlan } from './apply-definition.js';
 import { cleansUpAutomatically, removeRunFiles } from './cleanup.js';
 import { text, type StepRuntime } from '../steps/types.js';
@@ -402,7 +403,7 @@ function releaseStep(run: Run, step: StepConfig, approval: Approval, decision: '
 }
 
 /**
- * Sets (or with `null` clears) the prompt a "Run Claude" block of this run uses
+ * Sets (or with `null` clears) the prompt a "Run agent" block of this run uses
  * instead of the workflow's, every time it starts from now on. It is a template,
  * like the workflow's prompt. A block that is running right now keeps the
  * prompt it started with; the change applies to its next start.
@@ -415,7 +416,7 @@ export function setPromptOverride(runId: string, stepId: string, prompt: string 
   assertNotCleaned(run);
   const step = run.definition.steps.find((candidate) => candidate.id === stepId);
   if (!step) throw new Error(`This run has no block "${stepId}"`);
-  if (step.type !== 'claude') throw new Error('Only "Run Claude" blocks have a prompt');
+  if (!isAgentStep(step.type)) throw new Error('Only "Run agent" blocks have a prompt');
 
   const overrides = { ...run.context.promptOverrides };
   if (prompt === null) {

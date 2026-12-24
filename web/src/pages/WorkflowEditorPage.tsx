@@ -208,6 +208,7 @@ export function WorkflowEditorPage({ workflowId }: { workflowId?: string }) {
             inputs={draft.definition.inputs ?? []}
             steps={draft.definition.steps}
             secretNames={secrets.data ?? []}
+            customAgents={draft.definition.environment.agents}
             hooks={saved && { workflowId: saved.id, secret: saved.hookSecret }}
             layout={draft.definition.layout}
             onChange={setDefinition}

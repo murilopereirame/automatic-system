@@ -2,11 +2,13 @@
  * Formulas: the portable YAML form of a workflow.
  *
  * A formula contains the triggers, the inputs of a manual run, the blocks and the whole environment
- * (runtimes, MCP servers, Claude memory, environment variables, mounts) and
+ * (runtimes, MCP servers, agent memory, custom agents, environment variables, mounts) and
  * the notification webhooks, and when the files of a run are cleaned up.
  * Secret values are never part of a formula, only their names.
  */
 import YAML from 'yaml';
+import { builtinAgent, builtinAgents } from './agents/index.js';
+import { CUSTOM_OUTPUT_FORMATS } from './agents/custom.js';
 import { config } from './config.js';
 import { errorMessage, HttpError } from './errors.js';
 import { checkExpression } from './expression.js';
@@ -15,7 +17,7 @@ import { parseInputs } from './inputs.js';
 import { getStepType } from './steps/index.js';
 import type { HistoryEntry, WorkflowInput } from './store/workflows.js';
 import { getTriggerType } from './triggers/index.js';
-import { CLEANUP_WHEN, cleanupPolicy, emptyEnvironment, SCOPE_NAMES, type CleanupPolicy, type Environment, type FlowLayout, type NodePosition, type MemoryFile, type NotificationWebhook, type ServiceSpec, type SkillSpec, type StepConfig, type TriggerConfig, type VersionSource, type Workflow, type WorkflowDefinition, type WorkflowVersion } from './types.js';
+import { CLEANUP_WHEN, cleanupPolicy, emptyEnvironment, SCOPE_NAMES, type CleanupPolicy, type CustomAgentSpec, type Environment, type FlowLayout, type NodePosition, type MemoryFile, type NotificationWebhook, type ServiceSpec, type SkillSpec, type StepConfig, type TriggerConfig, type VersionSource, type Workflow, type WorkflowDefinition, type WorkflowVersion } from './types.js';
 
 export const FORMULA_API_VERSION = 'autoworker/v1';
 
@@ -84,7 +86,34 @@ function parseEnvironment(input: unknown): Environment {
     if (!mount.source || !mount.target) invalid('every mount needs a source and a target');
     return { source: String(mount.source), target: String(mount.target), readOnly: mount.readOnly === true };
   });
+  const agents = parseAgents(raw.agents);
+  if (agents.length) environment.agents = agents;
   return environment;
+}
+
+/** Reads `environment.agents`: agent CLIs the formula defines itself (see docs/AGENTS.md). */
+function parseAgents(input: unknown): CustomAgentSpec[] {
+  const names = new Set<string>();
+  return asArray(input, 'environment.agents').map((item) => {
+    const agent = asObject(item, 'an agent');
+    const name = String(agent.name ?? '');
+    if (!/^[\w-]+$/.test(name)) invalid(`agent name "${name}" may only contain letters, digits, "_" and "-"`);
+    if (builtinAgent(name)) invalid(`agent name "${name}" is taken by the built-in agent`);
+    if (names.has(name)) invalid(`agent "${name}" is defined more than once`);
+    names.add(name);
+    if (!agent.command) invalid(`agent "${name}" needs a command`);
+    const output = String(agent.output ?? 'text');
+    if (!(CUSTOM_OUTPUT_FORMATS as readonly string[]).includes(output)) invalid(`output of agent "${name}" must be one of ${CUSTOM_OUTPUT_FORMATS.join(', ')}`);
+    return {
+      name,
+      ...(agent.title ? { title: String(agent.title) } : {}),
+      command: String(agent.command),
+      args: asArray(agent.args, `args of agent "${name}"`).map(String),
+      output: output as CustomAgentSpec['output'],
+      env: Object.fromEntries(Object.entries(asObject(agent.env, `env of agent "${name}"`)).map(([key, value]) => [key, String(value)])),
+      egress: asArray(agent.egress, `egress of agent "${name}"`).map(String),
+    };
+  });
 }
 
 /**
@@ -128,12 +157,15 @@ function checkCondition(expression: string, where: string): void {
 }
 
 /** Checks the settings that only make sense once all blocks are known: expressions and the blocks a condition continues with. */
-function checkStepSettings(step: StepConfig, ids: Set<string>): void {
+function checkStepSettings(step: StepConfig, ids: Set<string>, agents: Set<string>): void {
   if (step.if !== undefined) checkCondition(step.if, `"if" of step "${step.id}"`);
   for (const field of getStepType(step.type)!.fields) {
     const value = step.with[field.key];
     if (value === undefined || value === null || value === '') continue;
     if (field.type === 'expression') checkCondition(String(value), `"${field.key}" of step "${step.id}"`);
+    if (field.type === 'agent' && !String(value).includes('{{') && !builtinAgent(String(value)) && !agents.has(String(value))) {
+      invalid(`step "${step.id}" uses agent "${value}", which is neither built in (${builtinAgents.map((agent) => agent.id).join(', ')}) nor defined in environment.agents`);
+    }
     if (field.type === 'target' && value !== END_OF_RUN) {
       if (value === step.id) invalid(`"${field.key}" of step "${step.id}" points at the step itself`);
       if (!ids.has(String(value))) invalid(`"${field.key}" of step "${step.id}" names "${value}", which is not a step. Use a step id or "${END_OF_RUN}"`);
@@ -141,7 +173,8 @@ function checkStepSettings(step: StepConfig, ids: Set<string>): void {
   }
 }
 
-function parseSteps(input: unknown): StepConfig[] {
+function parseSteps(input: unknown, environment: Environment): StepConfig[] {
+  const agents = new Set((environment.agents ?? []).map((agent) => agent.name));
   const ids = new Set<string>();
   const steps = asArray(input, 'steps').map((item, index): StepConfig => {
     const raw = asObject(item, `step ${index + 1}`);
@@ -161,7 +194,7 @@ function parseSteps(input: unknown): StepConfig[] {
       with: asObject(raw.with, `settings of step "${id}"`),
     };
   });
-  for (const step of steps) checkStepSettings(step, ids);
+  for (const step of steps) checkStepSettings(step, ids, agents);
   return steps;
 }
 
@@ -218,12 +251,13 @@ function parseLayout(input: unknown): FlowLayout | undefined {
 /** Validates untrusted input (API body or parsed YAML) and returns a clean definition. */
 export function parseDefinition(input: unknown): WorkflowDefinition {
   const raw = asObject(input, 'the workflow');
+  const environment = parseEnvironment(raw.environment);
   return {
     triggers: parseTriggers(raw),
     inputs: parseInputs(raw.inputs),
-    environment: parseEnvironment(raw.environment),
+    environment,
     notifications: parseNotifications(raw.notifications),
-    steps: parseSteps(raw.steps),
+    steps: parseSteps(raw.steps, environment),
     cleanup: parseCleanup(raw.cleanup),
     ...optional('layout', parseLayout(raw.layout)),
   };

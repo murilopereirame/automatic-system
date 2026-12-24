@@ -64,6 +64,7 @@ flowchart TB
 | `server/src/engine/engine.ts` | The run state machine |
 | `server/src/engine/apply-definition.ts` | What switching a run to an edited workflow changes, and where it continues |
 | `server/src/steps/` | One file per block type, registered in `steps/index.ts` |
+| `server/src/agents/` | One file per coding agent CLI (Claude Code, Codex, OpenCode, Grok, custom): command line, output parser, config files. See [AGENTS.md](AGENTS.md) |
 | `server/src/triggers/` | One file per trigger type, plus the manager in `triggers/index.ts` |
 | `server/src/sandbox/` | Running processes as the agent user, preparing runtimes, memory and MCP config, localhost forwards for services ([FORWARDS.md](FORWARDS.md)) |
 | `server/src/notify.ts` | Notification webhooks |
@@ -309,6 +310,7 @@ erDiagram
 | `/workspaces/<run id>` | agent | Working directory of a run, including the cloned repository. Deleted by a cleanup ([CLEANUP.md](CLEANUP.md)) |
 | `/outputs/<run id>` | agent | Output folder of a run (`$AUTOWORKER_OUTPUT_DIR`): files meant to be downloaded. Kept when workspaces are cleaned up. See [OUTPUTS.md](OUTPUTS.md) |
 | `/home/agent/workflows/<workflow id>/claude` | agent | Claude config directory of a workflow: `CLAUDE.md`, memory, sessions |
+| `/home/agent/workflows/<workflow id>/codex`, `opencode`, `grok` | agent | Config directories of the other agents: login, copied instructions and skills, MCP config in their format ([AGENTS.md](AGENTS.md)) |
 | `/home/agent/workflows/<workflow id>/mcp.json` | agent | MCP servers from the formula |
 | `/home/agent/workflows/<workflow id>/mise.toml` | agent | The runtimes of the formula, rewritten at the start of every run |
 | `/home/agent/.local/share/mise` | agent | Installed language runtimes, shared by all workflows |

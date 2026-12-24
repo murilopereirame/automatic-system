@@ -328,7 +328,7 @@ test('a Claude block in another folder starts a new conversation instead of fail
   assert.equal(finished.status, 'succeeded');
   assert.equal((finished.context.steps.second.output as any).result, 'Done');
   assert.equal((finished.context.steps.third.output as any).result, 'Done (resumed)');
-  assert.ok(runs.listEvents(run.id).some((event) => event.stepId === 'second' && event.type === 'claude_new_session'));
+  assert.ok(runs.listEvents(run.id).some((event) => event.stepId === 'second' && event.type === 'agent_new_session'));
 });
 
 test('a clone continues the most recently updated branch matching a pattern, or creates its own', async () => {

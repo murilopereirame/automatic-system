@@ -6,9 +6,10 @@ export interface FieldSpec {
   label: string;
   /**
    * `step` picks an earlier block, `target` any other block or the end of the
-   * run, and `expression` is a condition (see expression.ts).
+   * run, `expression` is a condition (see expression.ts) and `agent` a coding
+   * agent: a built-in one or one from the workflow's `environment.agents`.
    */
-  type: 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'secret' | 'step' | 'expression' | 'target';
+  type: 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'secret' | 'step' | 'expression' | 'target' | 'agent';
   options?: string[];
   default?: unknown;
   placeholder?: string;
@@ -118,6 +119,26 @@ export interface NetworkSpec {
   allow: string[];
 }
 
+/**
+ * A coding agent CLI the formula brings itself, for agents Auto Worker has no
+ * built-in support for. See docs/AGENTS.md.
+ */
+export interface CustomAgentSpec {
+  /** What blocks name in `provider`. Cannot be the name of a built-in agent. */
+  name: string;
+  title?: string;
+  /** Executable, found on the sandbox PATH (install it with a runtime or a command block). */
+  command: string;
+  /** Arguments with `{{prompt}}`, `{{model}}`, `{{instructions}}`, `{{cwd}}` and `{{session}}`. Without `{{prompt}}` the prompt goes to stdin. */
+  args: string[];
+  /** How stdout is read: plain text, or the format of a built-in agent. */
+  output: 'text' | 'claude-stream-json' | 'codex-json' | 'opencode-json';
+  /** Extra variables for this agent's process only. */
+  env: Record<string, string>;
+  /** Hosts the agent must reach, added to the egress allow list. */
+  egress: string[];
+}
+
 /** Everything a workflow needs around it. This is what makes a formula portable. */
 export interface Environment {
   runtimes: RuntimeSpec[];
@@ -132,6 +153,8 @@ export interface Environment {
   /** Names of stored secrets that are also exposed as environment variables. */
   secrets: string[];
   mounts: MountSpec[];
+  /** Agent CLIs defined by the formula. Left out when there are none. */
+  agents?: CustomAgentSpec[];
 }
 
 /**
@@ -267,9 +290,12 @@ export interface RunContext {
   repo?: RepoContext;
   /** Every repository cloned in this run, by the folder it was cloned into (`repo` unless the block says otherwise). */
   repos?: Record<string, RepoContext & { dir: string }>;
+  /** The Claude Code conversation, also kept here (not only in `agentSessions`) because cleanup and runs from before agents could be picked read it. */
   claudeSessionId?: string;
   /** Folder the Claude conversation belongs to. Claude Code can only resume a conversation from the folder it started in. */
   claudeSessionDir?: string;
+  /** The latest conversation of each agent, by agent name, and the folder it belongs to. */
+  agentSessions?: Record<string, { id: string; dir: string }>;
   /**
    * Values a person added to the run while it was open (see run-values.ts).
    * Dotted names nest: `staging.url` is read as `{{vars.staging.url}}`.

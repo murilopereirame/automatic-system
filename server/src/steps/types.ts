@@ -37,6 +37,8 @@ export interface StepType {
   type: string;
   title: string;
   description: string;
+  /** Kept so older formulas still run, but not offered when adding a block. */
+  legacy?: boolean;
   fields: FieldSpec[];
   execute(runtime: StepRuntime): Promise<StepResult>;
   /**

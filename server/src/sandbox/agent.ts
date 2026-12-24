@@ -1,7 +1,7 @@
 /**
  * Runs processes as the unprivileged agent user.
  *
- * Everything Claude, workflow commands and the web shell execute goes through
+ * Everything the coding agents, workflow commands and the web shell execute goes through
  * this module. Two rules keep the server's own secrets away from the agent:
  *  1. Processes get a clean environment built here, never `process.env`.
  *  2. Processes run with the agent uid/gid when the container provides one.
@@ -12,6 +12,7 @@ import { config } from '../config.js';
 import { gitIdentityEnv } from '../git-identity.js';
 import { getSecret } from '../store/secrets.js';
 import type { Workflow } from '../types.js';
+import { agentHomeEnv } from '../agents/index.js';
 
 /** Per-workflow directory inside the agent home: Claude config, memory, MCP and runtime files. */
 export function workflowHome(workflowId: string): string {
@@ -67,8 +68,9 @@ export function baseEnv(): Record<string, string> {
     SHELL: '/bin/bash',
     LANG: 'C.UTF-8',
     TERM: 'xterm-256color',
-    // The image is immutable; Claude Code must not try to update itself.
+    // The image is immutable; the agent CLIs must not try to update themselves.
     DISABLE_AUTOUPDATER: '1',
+    OPENCODE_DISABLE_AUTOUPDATE: '1',
     PATH: sandboxPathValue,
     [SANDBOX_PATH_VARIABLE]: sandboxPathValue,
     // The commit author from Settings, so commits Claude makes are the user's.
@@ -111,7 +113,8 @@ export function workflowEnv(workflow: Workflow): Record<string, string> {
   return {
     ...baseEnv(),
     ...proxyEnv(services.map((service) => service.name)),
-    CLAUDE_CONFIG_DIR: claudeConfigDir(workflow.id),
+    // Each agent CLI's config directory for this workflow (CLAUDE_CONFIG_DIR, CODEX_HOME, ...).
+    ...agentHomeEnv(workflow),
     MISE_GLOBAL_CONFIG_FILE: path.join(workflowHome(workflow.id), 'mise.toml'),
     MISE_YES: '1',
     ...env,

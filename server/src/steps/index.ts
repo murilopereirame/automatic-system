@@ -1,6 +1,6 @@
 /** Registry of all block types. The UI builds its block palette and forms from this list. */
 import { approvalStep } from './approval.js';
-import { claudeStep } from './claude.js';
+import { agentStep, claudeStep } from './agent.js';
 import { conditionStep } from './condition.js';
 import { clickupCommentStep, clickupFetchTaskStep } from './clickup.js';
 import { gitCloneStep } from './git-clone.js';
@@ -13,12 +13,13 @@ export const stepTypes: StepType[] = [
   notifyStep,
   clickupFetchTaskStep,
   gitCloneStep,
-  claudeStep,
+  agentStep,
   shellStep,
   approvalStep,
   conditionStep,
   githubPrStep,
   clickupCommentStep,
+  claudeStep,
 ];
 
 export function getStepType(type: string): StepType | undefined {

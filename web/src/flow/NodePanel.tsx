@@ -23,7 +23,7 @@ const PAUSE_BEFORE: FieldSpec = {
   key: 'pauseBefore',
   label: 'Pause before this block runs',
   type: 'boolean',
-  help: 'The run waits for you before it starts this block. On a "Run Claude" block you can change the prompt there.',
+  help: 'The run waits for you before it starts this block. On a "Run agent" block you can change the prompt there.',
 };
 
 /** Keeps ids usable in expressions such as `steps.<id>.output`. */
@@ -108,6 +108,8 @@ interface StepPanelProps {
   steps: StepConfig[];
   type?: BlockType;
   secretNames: string[];
+  /** Built-in and custom agents, for "Run agent" blocks. */
+  agents: { id: string; label: string }[];
   onChange: (changes: Partial<StepConfig>) => void;
   onIdChange: (id: string) => void;
   onMove: (to: number) => void;
@@ -115,7 +117,7 @@ interface StepPanelProps {
   onClose: () => void;
 }
 
-export function StepPanel({ step, index, steps, type, secretNames, onChange, onIdChange, onMove, onRemove, onClose }: StepPanelProps) {
+export function StepPanel({ step, index, steps, type, secretNames, agents, onChange, onIdChange, onMove, onRemove, onClose }: StepPanelProps) {
   const others = steps.filter((other) => other !== step).map((other) => ({ id: other.id, label: other.name || other.id }));
   const earlier = steps.slice(0, index).map((other) => ({ id: other.id, label: other.name || other.id }));
   return (
@@ -146,6 +148,7 @@ export function StepPanel({ step, index, steps, type, secretNames, onChange, onI
             secretNames={secretNames}
             earlierSteps={earlier}
             otherSteps={others}
+            agents={agents}
             onChange={(value) => onChange({ with: { ...step.with, [field.key]: value } })}
           />
         ))}

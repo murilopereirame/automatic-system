@@ -66,7 +66,7 @@ test('Claude output is recorded and the session continues across steps', async (
   assert.equal((run.context.steps.implement.output as any).result, 'Done');
   assert.equal((run.context.steps.polish.output as any).result, 'Done (resumed)');
   const types = eventTypes(run.id);
-  for (const expected of ['claude_prompt', 'claude_text', 'claude_tool', 'claude_tool_result']) assert.ok(types.includes(expected), expected);
+  for (const expected of ['agent_prompt', 'agent_text', 'agent_tool', 'agent_tool_result']) assert.ok(types.includes(expected), expected);
 });
 
 test('each block records when it started and ended, and counts its attempts', async () => {

@@ -166,10 +166,10 @@ steps:
       else: $end
 
   # ── Triage ─────────────────────────────────────────────────────────────────
-  # Read-only: in "default" permission mode a headless run is refused every tool
+  # Read-only: in Claude Code's "default" permission mode a headless run is refused every tool
   # that is not listed, so Claude can look but not change anything yet.
   - id: triage
-    type: claude
+    type: agent
     name: Decide which comments to act on (read only)
     with:
       cwd: "."
@@ -249,7 +249,7 @@ steps:
 
   # ── Fix ────────────────────────────────────────────────────────────────────
   - id: fix_backend
-    type: claude
+    type: agent
     name: Fix the backend comments
     if: "contains(steps.triage.output.result, 'BACKEND: yes')"
     with:
@@ -260,7 +260,7 @@ steps:
         backend/: one commit per comment unless they are the same change.
 
   - id: fix_frontend
-    type: claude
+    type: agent
     name: Fix the frontend comments
     if: "contains(steps.triage.output.result, 'FRONTEND: yes')"
     with:
@@ -272,7 +272,7 @@ steps:
         comment unless they are the same change.
 
   - id: self_review
-    type: claude
+    type: agent
     name: Review this run's commits and fix what is wrong
     with:
       cwd: "."
@@ -300,7 +300,7 @@ steps:
         npm run lint && npm test
 
   - id: backend_fix
-    type: claude
+    type: agent
     name: Fix the backend checks
     if: "!steps.backend_checks.output.passed"
     with:
@@ -333,7 +333,7 @@ steps:
         npm run lint && npm run build
 
   - id: frontend_fix
-    type: claude
+    type: agent
     name: Fix the frontend checks
     if: "!steps.frontend_checks.output.passed"
     with:
@@ -414,7 +414,7 @@ steps:
       onReject: self_review
 
   - id: verify
-    type: claude
+    type: agent
     name: Check each comment on staging
     if: "trigger.staging != false"
     with:
@@ -440,7 +440,7 @@ steps:
 
   # ── Reply on the task ──────────────────────────────────────────────────────
   - id: reply
-    type: claude
+    type: agent
     name: Write the reply for the task
     with:
       cwd: "."

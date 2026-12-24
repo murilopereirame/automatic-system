@@ -14,6 +14,7 @@ export const TOKEN = 'test-token';
 process.env.AUTOWORKER_DATA_DIR = path.join(tempDir, 'data');
 process.env.AUTOWORKER_TOKEN = TOKEN;
 process.env.AUTOWORKER_CLAUDE_BIN = path.join(import.meta.dirname, 'fixtures/fake-claude.mjs');
+process.env.AUTOWORKER_CODEX_BIN = path.join(import.meta.dirname, 'fixtures/fake-codex.mjs');
 delete process.env.AUTOWORKER_AGENT_UID;
 
 export interface MockRequest {

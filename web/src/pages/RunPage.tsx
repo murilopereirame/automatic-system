@@ -20,6 +20,7 @@ import { StepDetails } from '../run-view/StepDetails.tsx';
 import { StepTimeline } from '../run-view/StepTimeline.tsx';
 import { useNow } from '../run-view/use-now.ts';
 import { triggerSummary } from './RunsPage.tsx';
+import { isAgentBlock } from '../agents.ts';
 
 /**
  * Wraps a reload so that bursts of calls cause at most one request in flight and one after it.
@@ -178,7 +179,7 @@ export function RunPage({ runId }: { runId: string }) {
               {followToggle}
             </header>
           )}
-          {selected?.type === 'claude' && run.status !== 'succeeded' && <RunPromptCard run={run} step={selected} onSaved={reload} />}
+          {isAgentBlock(selected?.type) && run.status !== 'succeeded' && <RunPromptCard run={run} step={selected} onSaved={reload} />}
           <ErrorNote message={logError} />
           {log.hasOlder && (
             <div className="log-older">
