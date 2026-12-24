@@ -18,6 +18,7 @@ import * as versions from '../store/versions.js';
 import * as workflows from '../store/workflows.js';
 import { diff } from '../diff.js';
 import { stepTypes } from '../steps/index.js';
+import { builtinAgents } from '../agents/index.js';
 import { syncTriggers, triggerTypes } from '../triggers/index.js';
 import { withoutLayout, type Run, type RunEvent, type Settings, type Workflow, type WorkflowVersion } from '../types.js';
 import { requireAuth } from './auth.js';
@@ -126,6 +127,7 @@ export async function registerApi(app: FastifyInstance): Promise<void> {
   app.get('/meta', async () => ({
     stepTypes: stepTypes.map(({ execute: _execute, ...described }) => described),
     triggerTypes: triggerTypes.map(({ type, title, description, fields }) => ({ type, title, description, fields })),
+    agents: builtinAgents.map(({ id, title, description, authVariables, egressHosts }) => ({ id, title, description, authVariables, egressHosts })),
   }));
 
   // ---- Workflows -----------------------------------------------------------

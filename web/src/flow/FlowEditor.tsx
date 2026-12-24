@@ -8,7 +8,7 @@
  * graph.ts decides where everything goes, NodePanel and NodePicker are the side panels.
  */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import type { BlockType, FlowLayout, Meta, NodePosition, RunInput, StepConfig, TriggerConfig, WorkflowDefinition } from '../api.ts';
+import type { BlockType, CustomAgentSpec, FlowLayout, Meta, NodePosition, RunInput, StepConfig, TriggerConfig, WorkflowDefinition } from '../api.ts';
 import { describeInputs } from '../components/RunInputsEditor.tsx';
 import { FlowCanvas } from './FlowCanvas.tsx';
 import { buildGraph, type GraphNode } from './graph.ts';
@@ -23,6 +23,8 @@ interface Props {
   inputs: RunInput[];
   steps: StepConfig[];
   secretNames: string[];
+  /** Agents the workflow defines itself (environment.agents), offered next to the built-in ones. */
+  customAgents?: CustomAgentSpec[];
   /** What webhook URLs are built from. Missing until the workflow has been saved once. */
   hooks?: { workflowId: string; secret: string };
   /** Where nodes were dragged to. Missing when every node is laid out automatically. */
@@ -73,7 +75,8 @@ function renameTargets(steps: StepConfig[], from: string, to: string): StepConfi
   });
 }
 
-export function FlowEditor({ meta, triggers, inputs, steps, secretNames, hooks, layout, onChange }: Props) {
+export function FlowEditor({ meta, triggers, inputs, steps, secretNames, customAgents = [], hooks, layout, onChange }: Props) {
+  const agents = [...meta.agents.map((agent) => ({ id: agent.id, label: agent.title })), ...customAgents.map((agent) => ({ id: agent.name, label: `${agent.title || agent.name} (custom)` }))];
   const [selectedKey, setSelectedKey] = useState<string>();
   const [adding, setAdding] = useState<Adding>();
   /** The node being dragged and where it is right now. Saved to the layout only when it is let go. */
@@ -181,7 +184,7 @@ export function FlowEditor({ meta, triggers, inputs, steps, secretNames, hooks, 
     if (adding?.kind === 'step') {
       const after = steps[adding.index - 1];
       const title = after ? `Add a block after "${after.name || after.id}"` : 'Add the first block';
-      return <NodePicker key={adding.index} types={meta.stepTypes} title={title} onPick={(type) => insertStep(adding.index, type)} onClose={close} />;
+      return <NodePicker key={adding.index} types={meta.stepTypes.filter((type) => !type.legacy)} title={title} onPick={(type) => insertStep(adding.index, type)} onClose={close} />;
     }
     if (selectedKey === 'manual') return <ManualPanel inputs={inputs} onChange={onInputsChange} onClose={close} />;
     const triggerIndex = triggers.findIndex((trigger) => `trigger:${trigger.id}` === selectedKey);
@@ -211,6 +214,7 @@ export function FlowEditor({ meta, triggers, inputs, steps, secretNames, hooks, 
           steps={steps}
           type={stepType(step.type)}
           secretNames={secretNames}
+          agents={agents}
           onChange={(changes) => updateStep(stepIndex, changes)}
           onIdChange={(id) => renameStep(stepIndex, id)}
           onMove={(to) => moveStep(stepIndex, to)}

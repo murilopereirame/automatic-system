@@ -54,6 +54,7 @@ const STYLES: Record<string, NodeStyle> = {
   manual: { icon: 'play', color: 'var(--accent)' },
   webhook: { icon: 'globe', color: '#8a63d2' },
   clickup: { icon: 'bolt', color: '#8a63d2' },
+  agent: { icon: 'sparkle', color: '#c2703d' },
   claude: { icon: 'sparkle', color: '#c2703d' },
   shell: { icon: 'terminal', color: '#58657a' },
   git_clone: { icon: 'branch', color: 'var(--good)' },

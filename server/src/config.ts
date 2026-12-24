@@ -25,7 +25,7 @@ export const config = {
    * Kept apart from the workspaces, so cleaning those up never removes outputs. Owned by the agent user.
    */
   outputsDir: path.resolve(env.AUTOWORKER_OUTPUTS_DIR ?? path.join(dataDir, 'outputs')),
-  /** Home of the agent user: Claude config, memory and installed runtimes. */
+  /** Home of the agent user: agent config, memory and installed runtimes. */
   agentHome: path.resolve(env.AUTOWORKER_AGENT_HOME ?? path.join(dataDir, 'agent-home')),
   /** Formula files in this directory are imported at startup. */
   formulasDir: env.AUTOWORKER_FORMULAS_DIR ? path.resolve(env.AUTOWORKER_FORMULAS_DIR) : undefined,
@@ -33,13 +33,19 @@ export const config = {
   webDir: path.resolve(env.AUTOWORKER_WEB_DIR ?? path.join(import.meta.dirname, '../../web/dist')),
 
   /**
-   * When set, Claude and the web shell run as this unprivileged user instead of
+   * When set, agents, commands and the web shell run as this unprivileged user instead of
    * the server's own user. The container image always sets both.
    */
   agentUid: optionalInt(env.AUTOWORKER_AGENT_UID),
   agentGid: optionalInt(env.AUTOWORKER_AGENT_GID),
 
-  claudeBin: env.AUTOWORKER_CLAUDE_BIN ?? 'claude',
+  /** Executables of the built-in agents (see agents/). */
+  agentBins: {
+    claude: env.AUTOWORKER_CLAUDE_BIN ?? 'claude',
+    codex: env.AUTOWORKER_CODEX_BIN ?? 'codex',
+    opencode: env.AUTOWORKER_OPENCODE_BIN ?? 'opencode',
+    grok: env.AUTOWORKER_GROK_BIN ?? 'grok',
+  },
 
   /** Login token for the web UI and API. Generated at startup when not provided. */
   token: env.AUTOWORKER_TOKEN || randomBytes(24).toString('hex'),

@@ -1,6 +1,6 @@
 /** Editor for everything a workflow needs around it. All of it ends up in the formula. */
 import { useState } from 'react';
-import type { Environment, Requirements, ServiceSpec } from '../api.ts';
+import type { CustomAgentSpec, Environment, Requirements, ServiceSpec } from '../api.ts';
 import { ListEditor } from './ListEditor.tsx';
 import { MultiSelect } from './MultiSelect.tsx';
 import { CodeBlock } from './CodeBlock.tsx';
@@ -71,8 +71,10 @@ export function EnvironmentEditor({ environment, secretNames, requirements, egre
       </section>
 
       <section className="card">
-        <h2>Claude memory</h2>
-        <p className="muted">Files in the workflow's Claude config directory. CLAUDE.md holds standing instructions. An exported formula contains these files as they are on disk, including what Claude added.</p>
+        <h2>Agent memory</h2>
+        <p className="muted">
+          Files in the workflow's Claude config directory. CLAUDE.md holds standing instructions; Codex, OpenCode and Grok get a copy of it as their instructions (or of AGENTS.md, when you add one). An exported formula contains these files as they are on disk, including what Claude added.
+        </p>
         <ListEditor items={environment.memory} onChange={(memory) => set({ memory })} blank={() => ({ path: environment.memory.length ? '' : 'CLAUDE.md', content: '' })} addLabel="Add memory file">
           {(file, update) => (
             <div className="stack">
@@ -86,13 +88,13 @@ export function EnvironmentEditor({ environment, secretNames, requirements, egre
       <section className="card">
         <h2>Skills</h2>
         <p className="muted">
-          Claude Code skills for this workflow: reusable instructions Claude loads when a task matches the description in the frontmatter. Each skill is stored as <code>skills/&lt;name&gt;/SKILL.md</code>. Skills added on disk are
-          included when you export the formula.
+          Skills for this workflow: reusable instructions an agent loads when a task matches the description in the frontmatter. Each skill is stored as <code>skills/&lt;name&gt;/SKILL.md</code> for Claude Code, and copied for Codex and OpenCode. Skills added on disk
+          for Claude are included when you export the formula.
         </p>
         <ListEditor
           items={environment.skills}
           onChange={(skills) => set({ skills })}
-          blank={() => ({ name: '', content: '---\nname: my-skill\ndescription: When to use this skill\n---\n\nInstructions for Claude.\n' })}
+          blank={() => ({ name: '', content: '---\nname: my-skill\ndescription: When to use this skill\n---\n\nInstructions for the agent.\n' })}
           addLabel="Add skill"
         >
           {(skill, update) => (
@@ -107,10 +109,12 @@ export function EnvironmentEditor({ environment, secretNames, requirements, egre
       <section className="card">
         <h2>MCP servers</h2>
         <p className="muted">
-          The <code>mcpServers</code> object of a Claude Code .mcp.json file. Refer to variables and exposed secrets as <code>{'${NAME}'}</code>.
+          The <code>mcpServers</code> object of a Claude Code .mcp.json file. Refer to variables and exposed secrets as <code>{'${NAME}'}</code>. Codex and OpenCode get the same servers in their own config format.
         </p>
         <JsonEditor value={environment.mcpServers} onChange={(mcpServers) => set({ mcpServers })} />
       </section>
+
+      <AgentsSection agents={environment.agents ?? []} onChange={(agents) => set({ agents: agents.length ? agents : undefined })} />
 
       <section className="card">
         <h2>Services</h2>
@@ -269,5 +273,45 @@ export function JsonEditor({ value, onChange }: { value: unknown; onChange: (val
       <CodeEditor language="json" rows={Math.max(4, text.split('\n').length)} value={text} onChange={edit} aria-label="MCP servers JSON" />
       {error && <p className="error">{error}</p>}
     </>
+  );
+}
+
+const OUTPUT_FORMATS: CustomAgentSpec['output'][] = ['text', 'claude-stream-json', 'codex-json', 'opencode-json'];
+
+/** Agent CLIs the workflow brings itself, for "Run agent" blocks. See docs/AGENTS.md. */
+function AgentsSection({ agents, onChange }: { agents: CustomAgentSpec[]; onChange: (agents: CustomAgentSpec[]) => void }) {
+  return (
+    <section className="card">
+      <h2>Custom agents</h2>
+      <p className="muted">
+        Claude Code, Codex, OpenCode and Grok are built in. Add any other coding agent CLI here and pick it in a "Run agent" block. Arguments are one per line and can use <code>{'{{prompt}}'}</code>, <code>{'{{model}}'}</code>,{' '}
+        <code>{'{{instructions}}'}</code>, <code>{'{{cwd}}'}</code> and <code>{'{{session}}'}</code>; without <code>{'{{prompt}}'}</code> the prompt goes to stdin. An argument whose value is empty is left out.
+      </p>
+      <ListEditor items={agents} onChange={onChange} blank={(): CustomAgentSpec => ({ name: '', command: '', args: ['{{prompt}}'], output: 'text', env: {}, egress: [] })} addLabel="Add agent">
+        {(agent, update) => (
+          <div className="stack">
+            <div className="field-pair">
+              <input placeholder="name, e.g. gemini" value={agent.name} onChange={(event) => update({ name: event.target.value.replace(/[^\w-]/g, '-') })} aria-label="Name" />
+              <input className="mono" placeholder="command, e.g. gemini" value={agent.command} onChange={(event) => update({ command: event.target.value })} aria-label="Command" />
+            </div>
+            <textarea className="mono" rows={3} placeholder={'-p\n{{prompt}}'} value={agent.args.join('\n')} onChange={(event) => update({ args: event.target.value.split('\n') })} aria-label="Arguments, one per line" spellCheck={false} />
+            <div className="field-pair">
+              <label className="field">
+                <span>Output</span>
+                <select value={agent.output} onChange={(event) => update({ output: event.target.value as CustomAgentSpec['output'] })}>
+                  {OUTPUT_FORMATS.map((format) => (
+                    <option key={format}>{format}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Hosts it reaches</span>
+                <input placeholder="api.example.com" value={agent.egress.join(', ')} onChange={(event) => update({ egress: event.target.value.split(',').map((host) => host.trim()).filter(Boolean) })} />
+              </label>
+            </div>
+          </div>
+        )}
+      </ListEditor>
+    </section>
   );
 }

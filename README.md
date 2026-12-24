@@ -28,6 +28,7 @@ flowchart LR
 - **Formulas.** Export a workflow with everything it needs (runtimes, MCP servers, Claude memory and skills, service containers, network allow list, environment variables, mounts, notification webhooks) and import it again after a redeploy.
 - **Versions with rollback.** Every save is a version. Compare any two, restore an old one (as a new version, so nothing is lost), and carry the history inside the formula.
 - **Triggers.** ClickUp task assigned to you (poll or webhook) and generic webhook. A workflow can have several, and "Run now" always works.
+- **Any coding agent.** Claude Code, Codex, OpenCode and Grok are built in, and a formula can add any other agent CLI. Blocks of one workflow can use different agents ([docs/AGENTS.md](docs/AGENTS.md)).
 - **Human in the loop.** Approval blocks pause a run. Reject with a comment and Claude reworks it.
 - **Edit while it runs.** Apply a saved workflow to runs that already started: finished blocks keep their results, the rest use the new blocks.
 - **Full visibility.** Every run has a live log: trigger, Claude messages and tool calls, commands, test results, notifications, approvals.
@@ -46,6 +47,7 @@ flowchart LR
 | [docs/FORMULA.md](docs/FORMULA.md) | Formula reference: triggers, environment, notifications, blocks, templates |
 | [docs/VERSIONING.md](docs/VERSIONING.md) | Workflow versions: history, diff, rollback, history in formulas |
 | [docs/RUN-VALUES.md](docs/RUN-VALUES.md) | Adding values to a run while it is open, for the blocks after it |
+| [docs/AGENTS.md](docs/AGENTS.md) | Coding agents: the built-in ones (Claude Code, Codex, OpenCode, Grok), custom agents, access levels, adding a provider |
 | [docs/OUTPUTS.md](docs/OUTPUTS.md) | The output folder of a run: where it is, how Claude learns about it, downloads, security |
 | [docs/FORWARDS.md](docs/FORWARDS.md) | Serving a service container on `localhost` for projects that only accept loopback URLs |
 | [docs/CLEANUP.md](docs/CLEANUP.md) | Deleting the files of finished runs, automatically or by hand |

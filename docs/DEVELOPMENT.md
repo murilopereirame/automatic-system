@@ -35,13 +35,14 @@ Use the container for anything you do not fully trust.
 | `AUTOWORKER_AGENT_UID`, `AUTOWORKER_AGENT_GID` | unset | Run agent processes as this user |
 | `AUTOWORKER_FORMULAS_DIR` | unset | Formula files imported at startup |
 | `AUTOWORKER_CLAUDE_BIN` | `claude` | Claude Code executable |
+| `AUTOWORKER_CODEX_BIN`, `AUTOWORKER_OPENCODE_BIN`, `AUTOWORKER_GROK_BIN` | `codex`, `opencode`, `grok` | Executables of the other built-in agents ([AGENTS.md](AGENTS.md)) |
 
 ## Tests
 
 Tests live in `server/test` (and, for UI logic without React, `web/test`) and use the Node.js test runner. Nothing talks to
 the internet:
 
-- `fixtures/fake-claude.mjs` stands in for the Claude CLI and speaks the same stream-json protocol.
+- `fixtures/fake-claude.mjs` stands in for the Claude CLI and speaks the same stream-json protocol; `fake-codex.mjs` does the same for `codex exec --json`, and `fake-agent.sh` is a plain text custom agent.
 - `mockApi` in `helpers.ts` starts local HTTP servers for ClickUp, GitHub and notification receivers.
 - A local bare git repository stands in for GitHub when testing clone and push.
 

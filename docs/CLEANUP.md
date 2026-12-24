@@ -18,6 +18,11 @@ its outputs stay in the history.
 `/home/agent/workflows/<workflow id>/claude`. Everything else in it stays:
 `CLAUDE.md`, memory, skills, MCP settings and the conversations of other runs.
 
+Conversations of the other agents (Codex, OpenCode, Grok, see
+[AGENTS.md](AGENTS.md)) are kept in their own config directories in formats
+that change between releases, so a cleanup leaves them alone. Delete them in
+the web shell when you need the space.
+
 The run's output folder, `/outputs/<run id>`, is not touched either: files a
 run left for you to download stay after a cleanup ([OUTPUTS.md](OUTPUTS.md)).
 

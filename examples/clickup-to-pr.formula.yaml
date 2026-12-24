@@ -128,9 +128,12 @@ steps:
       branch: "autoworker/{{trigger.task.id}}"
 
   - id: implement
-    type: claude
+    type: agent
     name: Implement the task
     with:
+      # Any built-in agent (claude, codex, opencode, grok) or one from environment.agents.
+      # Expose its key as a secret: ANTHROPIC_API_KEY, OPENAI_API_KEY, XAI_API_KEY, ...
+      provider: claude
       prompt: |
         Implement this ClickUp task in the current repository.
 
@@ -153,7 +156,7 @@ steps:
       onReject: implement
 
   - id: verify
-    type: claude
+    type: agent
     name: Test against staging
     with:
       prompt: The change is deployed to staging. Run the remaining checks, fix what fails, and summarise the change for a pull request description.
@@ -167,7 +170,7 @@ steps:
 
   # Runs only when the tests failed. "if" skips a block when it is false.
   - id: fix
-    type: claude
+    type: agent
     name: Fix failing tests
     if: "!steps.tests.output.passed"
     with:

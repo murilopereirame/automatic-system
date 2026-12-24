@@ -230,9 +230,10 @@ not checked against them. Formulas without `inputs` import as before.
 | Key | Meaning |
 |-----|---------|
 | `runtimes` | Language runtimes, installed with [mise](https://mise.jdx.dev) before the first block runs. `name` and `version` as mise understands them. Claude, commands and the web shell of the workflow then use that version instead of the one in the image, from the next run on ([how](ARCHITECTURE.md#how-a-workflow-gets-its-runtime-versions)) |
-| `mcpServers` | MCP servers for Claude, in the format of the `mcpServers` object of a `.mcp.json` file. Use `${NAME}` to refer to environment variables and exposed secrets |
-| `memory` | Files for Claude's config directory, usually `CLAUDE.md`. They are written when the workflow is saved or imported. An export contains the files as they are on disk at that moment, so what Claude has learned travels with the formula |
+| `mcpServers` | MCP servers for the agents, in the format of the `mcpServers` object of a `.mcp.json` file. Use `${NAME}` to refer to environment variables and exposed secrets. Codex and OpenCode get the same servers in their own format ([AGENTS.md](AGENTS.md)) |
+| `memory` | Files for Claude's config directory, usually `CLAUDE.md`. They are written when the workflow is saved or imported. An export contains the files as they are on disk at that moment, so what Claude has learned travels with the formula. Codex, OpenCode and Grok get a copy of `AGENTS.md`, or else `CLAUDE.md`, as their instructions |
 | `skills` | Claude Code skills, each a `name` and the `content` of its `SKILL.md`. Written to `skills/<name>/SKILL.md` in the workflow's Claude config directory. Like memory, an export contains the skills as they are on disk |
+| `agents` | Coding agent CLIs the formula brings itself: `name`, `command`, `args`, `output`, optional `title`, `env`, `egress`. Blocks pick them with `provider: <name>`. See [AGENTS.md](AGENTS.md#custom-agents) |
 | `services` | Helper containers such as a database for tests: `name`, `image`, `ports`, optional `env`, `command` and `forwardToLocalhost`. See [Services](#services) |
 | `network.allow` | Hosts the sandbox may connect to. See [Network](#network) |
 | `env` | Plain environment variables for Claude, commands and the web shell |
@@ -278,7 +279,8 @@ never reachable through a wildcard. To allow an internal host, list it by its
 exact name.
 
 The effective list is `AUTOWORKER_EGRESS_ALLOW` (default `api.anthropic.com`)
-plus the lists of all enabled workflows. Refused connections are shown under
+plus the lists of all enabled workflows, plus the hosts of the agents their
+blocks use (for example `api.openai.com` for Codex, see [AGENTS.md](AGENTS.md)). Refused connections are shown under
 Settings > Sandbox, so a missing host is easy to find.
 
 Typical entries:
@@ -366,7 +368,8 @@ there. See [PAUSE_BEFORE.md](PAUSE_BEFORE.md).
 | `notify` | Calls the notification webhooks. `message`, optional `channel` (webhook name) | `delivered` |
 | `clickup_fetch_task` | Loads a ClickUp task. `taskId`, `includeComments` (the 25 most recent, each with its thread), `includeSubtasks`, `downloadAttachments` (task attachments and files pasted into comments, saved to `task-attachments/` in the run workspace, next to the repository) | `id`, `name`, `description`, `url`, `status`, `comments` (oldest first; each has `id`, `author`, `text`, `date`, `resolved`, `files` and `replies`), `subtasks`, `attachments`, `attachmentFiles` |
 | `git_clone` | Clones a GitHub repository and creates the working branch, or continues an existing one. `repo` (`owner/name`), `baseBranch`, `branch`, `reuseBranch` (a branch name or a pattern with `*`; the newest matching remote branch is checked out instead of creating `branch`), `path` (folder in the workspace, default `repo`), `tokenSecret`. Also makes sure commits in the clone have an author: the one under Settings, else the owner of the token (see [Commit author](ARCHITECTURE.md#commit-author)) | `owner`, `name`, `baseBranch`, `branch`, `path`, `reused`, `startCommit` (where this run started on the branch) |
-| `claude` | Runs Claude Code with a `prompt`. Optional `model`, `permissionMode`, `allowedTools`, `maxTurns`, `continueSession`, `mentionOutputDir` (default `true`: tells Claude about the output folder), `cwd` | `result`, `sessionId`, `costUsd`, `turns` |
+| `agent` | Runs a coding agent with a `prompt`: `provider` (`claude` (default), `codex`, `opencode`, `grok` or a custom agent, see [AGENTS.md](AGENTS.md)), optional `model`, `access` (`full`, `edit`, `read-only`), `continueSession`, `mentionOutputDir` (default `true`: tells the agent about the output folder), `cwd`; for Claude Code also `allowedTools`, `maxTurns` and `permissionMode` | `agent`, `result`, `sessionId`, `costUsd`, `turns` |
+| `claude` | The older name of `agent`, still accepted; defaults to Claude Code | as `agent` |
 | `shell` | Runs a `command` as the agent user, e.g. tests. `continueOnError`, `cwd` | `exitCode`, `passed`, `output` |
 | `approval` | Pauses until you approve or reject. `message`, optional `onReject` (id of an earlier block) | `decision`, `comment` |
 | `condition` | An if/else. `expression`, optional `then` and `else` (a block id, or `$end` to finish the run), `maxRepeats`. See [EXPRESSIONS.md](EXPRESSIONS.md) | `result`, `branch`, `goTo` |

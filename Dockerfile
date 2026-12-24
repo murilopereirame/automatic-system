@@ -11,10 +11,17 @@ COPY server server
 COPY web web
 RUN npm run build && npm prune --omit=dev
 
-# ---- Runtime: the app plus the toolbelt Claude works with ---------------------
+# ---- Runtime: the app plus the toolbelt the agents work with -----------------
 FROM node:22-bookworm-slim AS runtime
 
 ARG CLAUDE_CODE_VERSION=latest
+# The other coding agents a "Run agent" block can use (see docs/AGENTS.md).
+# Set a version to pin one, or the matching INSTALL_* to false for a smaller image.
+ARG CODEX_VERSION=latest
+ARG OPENCODE_VERSION=latest
+ARG INSTALL_CODEX=true
+ARG INSTALL_OPENCODE=true
+ARG INSTALL_GROK=true
 # Empty installs the latest mise release. Set a tag such as v2025.1.0 to pin it.
 ARG MISE_VERSION=
 # System libraries Chromium needs, so Playwright tests can run. Set to false for a smaller image.
@@ -37,12 +44,23 @@ RUN curl -fsSL https://mise.run | MISE_VERSION=${MISE_VERSION} MISE_INSTALL_PATH
 # Keeps those runtimes first on PATH in login shells, which would otherwise reset it.
 COPY docker/profile.d/autoworker-path.sh /etc/profile.d/autoworker-path.sh
 
-# Claude Code, plus yarn and pnpm through corepack.
+# The coding agent CLIs, plus yarn and pnpm through corepack.
 RUN npm install --global @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} \
+ && if [ "$INSTALL_CODEX" = "true" ]; then npm install --global @openai/codex@${CODEX_VERSION}; fi \
+ && if [ "$INSTALL_OPENCODE" = "true" ]; then npm install --global opencode-ai@${OPENCODE_VERSION}; fi \
  && corepack enable \
  && rm -rf /root/.npm
+# Grok Build ships as a single binary from xAI's installer. It installs into a
+# throwaway home; the binary is copied onto the system PATH.
+RUN if [ "$INSTALL_GROK" = "true" ]; then \
+      mkdir -p /tmp/grok-install \
+      && curl -fsSL https://x.ai/cli/install.sh | HOME=/tmp/grok-install bash \
+      && install -m 0755 "$(find /tmp/grok-install -type f -name grok -perm -u+x | head -n 1)" /usr/local/bin/grok \
+      && rm -rf /tmp/grok-install \
+      && grok --version; \
+    fi
 
-# The unprivileged user Claude, workflow commands and the web shell run as.
+# The unprivileged user the agents, workflow commands and the web shell run as.
 RUN groupadd --gid 10001 agent \
  && useradd --uid 10001 --gid agent --create-home --home-dir /home/agent --shell /bin/bash agent \
  && install -d -o root -g root -m 0700 /data \

@@ -62,7 +62,7 @@ test('running the paused block with an edited prompt sends that prompt once', as
   run = runs.getRun(run.id)!;
   assert.equal(run.status, 'failed', 'the condition ran out of repeats');
   assert.deepEqual(promptsSent(run.workspace), ['Edited prompt', 'Original prompt']);
-  const logged = runs.listEvents(run.id).filter((event) => event.type === 'claude_prompt').map((event) => event.data.source);
+  const logged = runs.listEvents(run.id).filter((event) => event.type === 'agent_prompt').map((event) => event.data.source);
   assert.deepEqual(logged, ['edited before run', 'workflow']);
 });
 
@@ -118,7 +118,7 @@ test('the pause shows a prompt set on the run page, and clearing it brings back 
     { id: 'implement', type: 'claude', pauseBefore: true, with: { prompt: 'Workflow prompt' } },
   ]);
   let run = await startAndWait(workflow);
-  assert.throws(() => engine.setPromptOverride(run.id, 'gate', 'x'), /Only "Run Claude" blocks/);
+  assert.throws(() => engine.setPromptOverride(run.id, 'gate', 'x'), /Only "Run agent" blocks/);
   assert.throws(() => engine.setPromptOverride(run.id, 'missing', 'x'), /no block "missing"/);
   engine.setPromptOverride(run.id, 'implement', 'Run page prompt');
   engine.resolveApproval(pendingOf(run.id)[0].id, 'approved', '');
