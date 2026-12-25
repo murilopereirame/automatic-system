@@ -2,7 +2,7 @@
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { planApply } from '../engine/apply-definition.js';
-import { applyDefinition, cancelRun, cleanUpEndedRuns, cleanUpRun, removeRunValue, resolveApproval, retryRun, setPromptOverride, setRunValue, skipStep, startRun } from '../engine/engine.js';
+import { applyDefinition, cancelRun, cleanUpEndedRuns, cleanUpRun, removeRunValue, resolveApproval, retryRun, setConditionOverride, setPromptOverride, setRunValue, skipStep, startRun } from '../engine/engine.js';
 import { HttpError } from '../errors.js';
 import { applyInputs } from '../inputs.js';
 import { parseDefinition, parseFormula, toFormula } from '../formula.js';
@@ -353,6 +353,21 @@ export async function registerApi(app: FastifyInstance): Promise<void> {
   app.delete<{ Params: { id: string; stepId: string } }>('/runs/:id/prompts/:stepId', async (request) => {
     runOr404(request.params.id);
     return conflictOnError(() => setPromptOverride(request.params.id, request.params.stepId, null));
+  });
+
+  /**
+   * Changes how a condition of this run is decided (see docs/CONDITION_OVERRIDES.md).
+   * Body: `{ "expression": "..." }` or `{ "branch": "then" | "else" }`, optionally with `"once": true`.
+   */
+  app.put<{ Params: { id: string; stepId: string } }>('/runs/:id/conditions/:stepId', async (request) => {
+    runOr404(request.params.id);
+    return conflictOnError(() => setConditionOverride(request.params.id, request.params.stepId, request.body ?? null));
+  });
+
+  /** Goes back to the workflow's condition for that block. */
+  app.delete<{ Params: { id: string; stepId: string } }>('/runs/:id/conditions/:stepId', async (request) => {
+    runOr404(request.params.id);
+    return conflictOnError(() => setConditionOverride(request.params.id, request.params.stepId, null));
   });
 
   /**

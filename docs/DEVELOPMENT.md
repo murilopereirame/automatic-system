@@ -109,6 +109,7 @@ All routes under `/api` need the session cookie or `Authorization: Bearer <token
 | `GET /api/runs/:id/apply-latest`, `POST /api/runs/:id/apply-latest` | Preview, or apply, switching a run to the saved workflow. `GET /api/runs/:id` says `outdated: true` when there is something to apply |
 | `GET /api/workflows/:id/outdated-runs`, `POST /api/workflows/:id/apply-to-runs` | Open runs still on an older definition, and applying the saved one to all of them |
 | `PUT/DELETE /api/runs/:id/prompts/:stepId` | Set or clear the prompt a Claude block uses in this run. See [PAUSE_BEFORE.md](PAUSE_BEFORE.md#api) |
+| `PUT/DELETE /api/runs/:id/conditions/:stepId` | Change how a condition of this run is decided (body `{ "expression": ... }` or `{ "branch": "then" \| "else" }`, optional `once`), or go back to the workflow's. See [CONDITION_OVERRIDES.md](CONDITION_OVERRIDES.md#api) |
 | `GET /api/stream` | Server-sent events with live run updates |
 | `GET /api/approvals?status=pending`, `POST /api/approvals/:id/resolve` | Inbox. Resolving a pause before a Claude block can carry an edited `prompt` |
 | `GET /api/secrets`, `PUT/DELETE /api/secrets/:name` | Secrets (names only on read) |

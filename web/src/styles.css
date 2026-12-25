@@ -1443,6 +1443,46 @@ pre.code {
   margin-top: 12px;
 }
 
+/* ---- Condition for this run --------------------------------------------- */
+
+.run-condition {
+  margin-bottom: 12px;
+}
+
+.run-condition summary {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  cursor: pointer;
+}
+
+.choice-list {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.choice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.choice input[type='radio'] {
+  width: auto;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.run-condition input.mono {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
 /* ---- Values for upcoming blocks ---------------------------------------- */
 
 .run-values {

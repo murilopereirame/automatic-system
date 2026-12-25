@@ -27,10 +27,10 @@ export function stepState(run: Run, index: number): StepState {
 
 /** What a finished condition block decided, e.g. "False → Report". Shown instead of "Done". */
 export function conditionOutcome(run: Run, step: StepConfig): string | undefined {
-  const output = run.context.steps[step.id]?.output as { result?: boolean; goTo?: string | null } | null | undefined;
+  const output = run.context.steps[step.id]?.output as { result?: boolean; goTo?: string | null; overridden?: string } | null | undefined;
   if (step.type !== 'condition' || typeof output?.result !== 'boolean') return undefined;
   const target = output.goTo === '$end' ? 'end of run' : run.definition.steps.find((candidate) => candidate.id === output.goTo)?.name || output.goTo;
-  return `${output.result ? 'True' : 'False'}${target ? ` → ${target}` : ''}`;
+  return `${output.result ? 'True' : 'False'}${output.overridden ? ' (changed for this run)' : ''}${target ? ` → ${target}` : ''}`;
 }
 
 /** How many blocks the run is past (done or skipped), for the progress line. */

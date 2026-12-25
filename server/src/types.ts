@@ -275,6 +275,19 @@ export interface RepoContext {
 }
 
 /** Mutable state carried from step to step. Templates read from it. */
+/**
+ * A person's change to one condition of a run (see docs/CONDITION_OVERRIDES.md). Exactly one of
+ * `expression` and `branch` is set.
+ */
+export interface ConditionOverride {
+  /** Check this expression instead of the workflow's. */
+  expression?: string;
+  /** Do not check anything: `then` is "true" (a condition block's "When true" target, or run the block), `else` is "false". */
+  branch?: 'then' | 'else';
+  /** Use it for the next check only, then go back to the workflow's condition. Otherwise it stays until cleared. */
+  once?: boolean;
+}
+
 export interface RunContext {
   /** The payload of the trigger that started the run. */
   trigger: Record<string, unknown>;
@@ -313,6 +326,11 @@ export interface RunContext {
    * Used once, by the next start of that block, and then removed.
    */
   promptOnce?: Record<string, string>;
+  /**
+   * What a person decided on the run page for a condition of this run, by block id: a condition
+   * block, or the `if` of any block. See docs/CONDITION_OVERRIDES.md.
+   */
+  conditionOverrides?: Record<string, ConditionOverride>;
   /** The block a person let run after it paused before it. Removed when that block starts. */
   released?: string;
   /** When each block last started and ended, by block id. Shown on the run page; not readable by templates. */

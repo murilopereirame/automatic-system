@@ -8,6 +8,7 @@ import { ApplyLatestCard } from '../components/ApplyLatestCard.tsx';
 import { ApprovalCard } from '../components/ApprovalCard.tsx';
 import { ErrorNote, LoadingOrError, PageHeader, StatusBadge } from '../components/common.tsx';
 import { OutputFiles } from '../run-view/OutputFiles.tsx';
+import { RunConditionCard } from '../components/RunConditionCard.tsx';
 import { RunPromptCard } from '../components/RunPromptCard.tsx';
 import { RunValuesCard } from '../components/RunValuesCard.tsx';
 import { Terminal } from '../components/Terminal.tsx';
@@ -15,6 +16,7 @@ import { useLive } from '../live.ts';
 import { useRunLog } from '../use-run-log.ts';
 import { ActivityLog } from '../run-view/ActivityLog.tsx';
 import { RunSummary } from '../run-view/RunSummary.tsx';
+import { hasCondition } from '../run-view/condition-choices.ts';
 import { stepState } from '../run-view/run-steps.ts';
 import { StepDetails } from '../run-view/StepDetails.tsx';
 import { StepTimeline } from '../run-view/StepTimeline.tsx';
@@ -180,6 +182,7 @@ export function RunPage({ runId }: { runId: string }) {
             </header>
           )}
           {isAgentBlock(selected?.type) && run.status !== 'succeeded' && <RunPromptCard run={run} step={selected} onSaved={reload} />}
+          {selected && hasCondition(selected) && run.status !== 'succeeded' && !run.cleanedAt && <RunConditionCard run={run} step={selected} onSaved={reload} />}
           <ErrorNote message={logError} />
           {log.hasOlder && (
             <div className="log-older">

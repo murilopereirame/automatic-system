@@ -48,7 +48,10 @@ flowchart TB
   and type, state (or what a condition decided), start time, duration,
   attempts, and **Show output**, the output later blocks read as
   `{{steps.<id>.output}}`. For a **Run Claude** block, **Prompt for this run**
-  follows. The log below has one section per attempt.
+  follows. For a condition block or a block with **Run only if**, **Condition
+  for this run** follows: check another expression or go straight down one
+  branch (see [CONDITION_OVERRIDES.md](CONDITION_OVERRIDES.md)). The log below
+  has one section per attempt.
 
 ![One block selected: details, then its log](images/run-view-block.png)
 

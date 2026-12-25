@@ -36,6 +36,7 @@ import { prepareEnvironment } from '../sandbox/environment.js';
 import { outputEnv, prepareOutputDir, runOutputDir } from '../sandbox/outputs.js';
 import * as runs from '../store/runs.js';
 import { getWorkflow } from '../store/workflows.js';
+import { decideCondition, hasCondition, validateOverride } from '../condition-override.js';
 import { evaluate, truthy } from '../expression.js';
 import { END_OF_RUN } from '../steps/condition.js';
 import { getStepType } from '../steps/index.js';
@@ -142,8 +143,9 @@ async function executeStep(run: Run, workflow: Workflow, step: StepConfig, signa
   if (!stepType) throw new Error(`Unknown block type "${step.type}"`);
   const scope = scopeFor(run);
 
-  if (step.if && !truthy(evaluate(step.if, scope))) {
-    skip(run, step, `its condition is false: ${step.if}`);
+  const skipReason = checkIf(run, step, scope);
+  if (skipReason) {
+    skip(run, step, skipReason);
     return run.stepIndex + 1;
   }
 
@@ -162,6 +164,19 @@ async function executeStep(run: Run, workflow: Workflow, step: StepConfig, signa
   markEnded(run, step.id);
   runs.addEvent(run.id, step.id, 'step_finished', { output: result.output ?? null });
   return result.goTo ? jump(run, step, result.goTo) : run.stepIndex + 1;
+}
+
+/**
+ * Checks the `if` of a block. Returns why the block is skipped, or undefined when it runs.
+ * A person's override (see condition-override.ts) decides instead of the workflow's `if`,
+ * except on a condition block: there the override is for its expression.
+ */
+function checkIf(run: Run, step: StepConfig, scope: Record<string, unknown>): string | undefined {
+  if (!step.if?.trim()) return undefined;
+  if (step.type === 'condition') return truthy(evaluate(step.if, scope)) ? undefined : `its condition is false: ${step.if}`;
+  const decision = decideCondition(run.context, step, step.if, scope);
+  if (decision.result) return undefined;
+  return decision.source === 'branch' ? 'a person chose to skip it in this run' : `its condition is false: ${decision.expression}`;
 }
 
 /** Stops the run until a person answers in the UI (see `resolveApproval`). */
@@ -428,6 +443,36 @@ export function setPromptOverride(runId: string, stepId: string, prompt: string 
   run.context.promptOverrides = overrides;
   runs.saveRun(run);
   runs.addEvent(run.id, stepId, prompt === null ? 'prompt_override_cleared' : 'prompt_override_set', {});
+  return run;
+}
+
+/**
+ * Changes how a condition of this run is decided, or with `null` goes back to
+ * the workflow's (see docs/CONDITION_OVERRIDES.md). For a condition block it
+ * replaces the expression or picks the branch; for any other block it replaces
+ * its `if`, or runs or skips the block. A block that is being checked or run
+ * right now keeps its decision; the change applies the next time the run
+ * reaches it.
+ */
+export function setConditionOverride(runId: string, stepId: string, input: unknown): Run {
+  // A run that is executing is changed in the engine's own copy, which it saves after each block.
+  const run = activeRuns.get(runId)?.run ?? runs.getRun(runId);
+  if (!run) throw new Error('Run not found');
+  if (run.status === 'succeeded') throw new Error('This run has finished');
+  assertNotCleaned(run);
+  const step = run.definition.steps.find((candidate) => candidate.id === stepId);
+  if (!step) throw new Error(`This run has no block "${stepId}"`);
+  if (!hasCondition(step)) throw new Error('Only condition blocks and blocks with "Run only if" have a condition to change');
+
+  const overrides = { ...run.context.conditionOverrides };
+  if (input === null) {
+    delete overrides[stepId];
+  } else {
+    overrides[stepId] = validateOverride(input);
+  }
+  run.context.conditionOverrides = overrides;
+  runs.saveRun(run);
+  runs.addEvent(run.id, stepId, input === null ? 'condition_override_cleared' : 'condition_override_set', input === null ? {} : { ...overrides[stepId] });
   return run;
 }
 
