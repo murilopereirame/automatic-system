@@ -130,6 +130,10 @@ function describe(event: RunEvent): { label: string; tone?: string; body: ReactN
       return { label: data.replaced ? 'Value changed' : 'Value added', body: <><code>{`vars.${data.name}`}</code> = <LongText text={typeof data.value === 'string' ? data.value : json(data.value)} language={typeof data.value === 'string' ? undefined : 'json'} /></> };
     case 'value_removed':
       return { label: 'Value removed', body: <code>{`vars.${data.name}`}</code> };
+    case 'continued_from': {
+      const passed = (data.passedOver ?? []) as string[];
+      return { label: 'Continued from a block', tone: 'heading', body: `from block ${data.stepId}${passed.length ? `, passing over ${passed.join(', ')}` : ''}` };
+    }
     case 'retried':
       return { label: 'Retried', body: `from block ${data.fromStep}` };
     case 'workspace_cleaned': {

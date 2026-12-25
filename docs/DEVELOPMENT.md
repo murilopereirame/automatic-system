@@ -104,6 +104,7 @@ All routes under `/api` need the session cookie or `Authorization: Bearer <token
 | `GET /api/runs/:id/events` | The run's log, newest page first: `{ events, hasOlder }`. `?before=<event id>` pages back, `?stepId=` keeps one block, `?limit=` (default 300, max 1000) |
 | `GET /api/runs/:id/outputs`, `GET /api/runs/:id/outputs/file?path=`, `GET /api/runs/:id/outputs/archive` | Files in the run's output folder; one file, or all as `.tar.gz` ([OUTPUTS.md](OUTPUTS.md)) |
 | `POST /api/runs/:id/cancel`, `POST /api/runs/:id/retry`, `POST /api/runs/:id/skip` | Control a run: stop it, continue from the block it stopped at, or pass over that block |
+| `POST /api/runs/:id/continue-from` | Continue from any block (body `{ "stepId": ... }`). See [CONTINUE_FROM.md](CONTINUE_FROM.md) |
 | `PUT /api/runs/:id/vars/:name`, `DELETE /api/runs/:id/vars/:name` | Add (body `{ "value": ... }`) or remove a value later blocks read as `{{vars.<name>}}`. Answers with all values of the run. See [RUN-VALUES.md](RUN-VALUES.md) |
 | `POST /api/runs/:id/cleanup`, `POST /api/runs/cleanup` | Delete the files of one ended run, or of every ended run ([CLEANUP.md](CLEANUP.md)) |
 | `GET /api/runs/:id/apply-latest`, `POST /api/runs/:id/apply-latest` | Preview, or apply, switching a run to the saved workflow. `GET /api/runs/:id` says `outdated: true` when there is something to apply |

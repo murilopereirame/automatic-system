@@ -57,6 +57,8 @@ interface ActiveRun {
   run: Run;
   controller: AbortController;
   skipRequested: boolean;
+  /** Set by `continueFrom` while a step runs: once the stopped step has let go, the run continues at this block id. */
+  continueFromRequested?: string;
   pendingDefinition?: WorkflowDefinition;
   /** The workflow version `pendingDefinition` comes from, if it is one. */
   pendingVersion?: number;
@@ -119,7 +121,9 @@ export async function executeRun(runId: string): Promise<void> {
     }
     finish(run, 'succeeded');
   } catch (error) {
-    if (active.skipRequested) {
+    if (active.continueFromRequested !== undefined) {
+      moveTo(run, active.continueFromRequested);
+    } else if (active.skipRequested) {
       skipCurrentStep(run);
     } else if (controller.signal.aborted) {
       finish(run, 'cancelled', 'Cancelled');
@@ -132,8 +136,8 @@ export async function executeRun(runId: string): Promise<void> {
   }
   // The run stopped (waiting, failed, cancelled) before it could switch to a newer definition: switch now.
   if (active.pendingDefinition) applyToStoppedRun(run, active.pendingDefinition, active.pendingVersion);
-  // The step that was running has been stopped and passed over: carry on with the next one.
-  if (active.skipRequested) await executeRun(runId);
+  // The step that was running has been stopped and passed over, or the run was moved: carry on.
+  if (active.skipRequested || active.continueFromRequested !== undefined) await executeRun(runId);
 }
 
 /** Executes one step. Returns the index of the step to continue with, or 'paused' when the run is now waiting for a human. */
@@ -144,6 +148,7 @@ async function executeStep(run: Run, workflow: Workflow, step: StepConfig, signa
 
   if (step.if && !truthy(evaluate(step.if, scope))) {
     skip(run, step, `its condition is false: ${step.if}`);
+    delete run.context.released;
     return run.stepIndex + 1;
   }
 
@@ -485,6 +490,54 @@ export function skipStep(runId: string): void {
   run.context.repeats = {};
   skipCurrentStep(run);
   void executeRun(runId);
+}
+
+/** Statuses from which a person can move a run to another block. */
+const CAN_CONTINUE_FROM = new Set<Run['status']>(['running', 'waiting', 'failed', 'cancelled', 'succeeded']);
+
+/**
+ * Continues a run from a block a person picks (see docs/CONTINUE_FROM.md).
+ *  - a block further down: the blocks in between are passed over, recorded as skipped by hand
+ *  - the block the run is at, or one further up: that block and the ones after it run again;
+ *    their earlier outputs stay readable until each one runs again
+ *  - running: what runs now is stopped first
+ *  - waiting: the approval is dismissed
+ *  - failed, cancelled, succeeded: the run starts again at the block
+ * Like a retry, the going-back counters of the condition blocks start from zero. A block with
+ * "Pause before" runs right away: picking it is the person's go-ahead.
+ */
+export function continueFrom(runId: string, stepId: string): void {
+  const run = runs.getRun(runId);
+  if (!run || !CAN_CONTINUE_FROM.has(run.status)) throw new Error('Only a run that is running, waiting, failed, cancelled or succeeded can continue from a block');
+  if (!run.definition.steps.some((step) => step.id === stepId)) throw new Error(`This run has no block "${stepId}"`);
+  assertNotCleaned(run);
+
+  const active = activeRuns.get(runId);
+  if (active) {
+    // executeRun notices the request when the stopped step throws, and continues from the block.
+    active.continueFromRequested = stepId;
+    return active.controller.abort();
+  }
+  runs.dismissPendingApprovals(runId);
+  moveTo(run, stepId);
+  void executeRun(runId);
+}
+
+/** Moves a stopped run to the block `stepId`, for `continueFrom`. Saves the run. */
+function moveTo(run: Run, stepId: string): void {
+  const steps = run.definition.steps;
+  const from = run.stepIndex;
+  const to = steps.findIndex((step) => step.id === stepId);
+  // A run that ended successfully is past its last block, so there is nothing to pass over.
+  const passedOver = run.status === 'succeeded' ? [] : steps.slice(from, to);
+  // The block the run stopped at ends here, whether it is passed over or runs again.
+  markEnded(run, steps[from]?.id);
+  for (const step of passedOver) skip(run, step, `${SKIPPED_BY_HAND}: the run continued from "${steps[to].name ?? stepId}"`);
+  run.stepIndex = to;
+  run.context.repeats = {};
+  run.context.released = stepId;
+  runs.addEvent(run.id, null, 'continued_from', { stepId, fromStep: steps[from]?.id ?? null, passedOver: passedOver.map((step) => step.id) });
+  runs.saveRun(run);
 }
 
 /** Marks the step at `run.stepIndex` as skipped by a person and moves the run to the next step. */

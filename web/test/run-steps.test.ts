@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Run, RunEvent, StepConfig } from '../src/api.ts';
-import { formatDuration, progress, runDuration, sectionsOf, stepDuration, stepState } from '../src/run-view/run-steps.ts';
+import { continueFromPlan, formatDuration, progress, runDuration, sectionsOf, stepDuration, stepState } from '../src/run-view/run-steps.ts';
 
 const step = (id: string): StepConfig => ({ id, type: 'shell', name: id, with: {} });
 
@@ -90,4 +90,23 @@ test('a log page that begins in the middle of a block still gets a section for i
   const sections = sectionsOf([event('c', 'output'), event('c', 'step_finished')]);
   assert.equal(sections.length, 1);
   assert.equal(sections[0].events.length, 2);
+});
+
+test('"Continue from here" passes over the blocks before a later one, and runs earlier ones again', () => {
+  const failed = runWith({ status: 'failed' });
+  const ahead = continueFromPlan(failed, 3)!;
+  assert.equal(ahead.label, 'Continue from here');
+  assert.deepEqual(ahead.passedOver, ['c']);
+  assert.match(ahead.confirm, /"c" is passed over/);
+
+  const back = continueFromPlan(failed, 0)!;
+  assert.equal(back.label, 'Run again from here');
+  assert.deepEqual(back.passedOver, []);
+  assert.match(back.confirm, /Run "a" and the 3 blocks after it again/);
+  assert.equal(continueFromPlan(failed, 2)!.label, 'Continue from here', 'the block the run stopped at');
+
+  assert.match(continueFromPlan(runWith(), 3)!.confirm, /"c" is doing right now is stopped/);
+  assert.deepEqual(continueFromPlan(runWith({ status: 'succeeded', stepIndex: 4 }), 3)!.passedOver, []);
+  assert.equal(continueFromPlan(runWith({ status: 'queued' }), 3), undefined);
+  assert.equal(continueFromPlan(runWith({ status: 'failed', cleanedAt: '2026-01-01T11:00:00.000Z' }), 3), undefined);
 });

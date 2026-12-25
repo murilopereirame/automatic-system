@@ -135,6 +135,8 @@ failed. Resuming after an approval and retrying after a failure are therefore
 the same operation: continue from `stepIndex`. A retry also sets the
 `maxRepeats` counters of the condition blocks back to zero, so a run that
 failed because it had gone back too often can go back again.
+**Continue from here** sets `stepIndex` to a block a person picks, marking the
+blocks it jumps over as skipped. See [CONTINUE_FROM.md](CONTINUE_FROM.md).
 
 A block with `pauseBefore` waits before it starts, with `stepIndex` already
 on it. **Run block** sets `context.released` to the block's id so that the

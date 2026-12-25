@@ -47,7 +47,8 @@ flowchart TB
 - **One block selected.** The panel starts with the block's details: name, id
   and type, state (or what a condition decided), start time, duration,
   attempts, and **Show output**, the output later blocks read as
-  `{{steps.<id>.output}}`. For a **Run Claude** block, **Prompt for this run**
+  `{{steps.<id>.output}}`, and **▶ Continue from here**, which moves the run to
+  this block (see [CONTINUE_FROM.md](CONTINUE_FROM.md)). For a **Run Claude** block, **Prompt for this run**
   follows. The log below has one section per attempt.
 
 ![One block selected: details, then its log](images/run-view-block.png)
