@@ -170,7 +170,7 @@ test('a condition block branches on the output of an earlier block', async () =>
   assert.deepEqual(skipped(red), ['celebrate', 'stop']);
   assert.match((red.context.steps.report.output as any).output, /failed with 3/);
   const [event] = runs.listEvents(red.id).filter((candidate) => candidate.type === 'condition');
-  assert.deepEqual(event.data, { expression: 'steps.tests.output.exitCode == 0', result: false, goTo: 'report' });
+  assert.deepEqual(event.data, { expression: 'steps.tests.output.exitCode == 0', result: false, goTo: 'report', source: 'workflow' });
 });
 
 test('a condition can send the run back, but only a limited number of times', async () => {

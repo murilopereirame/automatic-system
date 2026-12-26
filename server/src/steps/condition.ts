@@ -1,4 +1,4 @@
-import { evaluate, truthy } from '../expression.js';
+import { decideCondition } from '../condition-override.js';
 import { text, type StepType } from './types.js';
 
 /** Value of `then` and `else` that ends the run instead of naming a block. */
@@ -10,7 +10,8 @@ export const END_OF_RUN = '$end';
  * next block, so later blocks can also read `steps.<id>.output.result`.
  *
  * The jump itself, including the limit on going back, is done by the engine
- * (see `jump` in engine/engine.ts).
+ * (see `jump` in engine/engine.ts). A person can change the expression, or pick
+ * the branch, for one run from the run page (see condition-override.ts).
  */
 export const conditionStep: StepType = {
   type: 'condition',
@@ -34,13 +35,14 @@ export const conditionStep: StepType = {
       help: 'Only matters when a target is an earlier block. After this many times the run fails instead of looping forever.',
     },
   ],
-  async execute({ step, scope, log }) {
+  async execute({ step, context, scope, log }) {
     // The raw setting on purpose: the expression is never built from rendered templates.
-    const expression = text(step.with, 'expression');
-    if (!expression) throw new Error('No expression configured');
-    const result = truthy(evaluate(expression, scope));
+    const configured = text(step.with, 'expression');
+    const overridden = context.conditionOverrides?.[step.id];
+    if (!configured && !overridden) throw new Error('No expression configured');
+    const { result, expression, source } = decideCondition(context, step, configured, scope);
     const goTo = text(step.with, result ? 'then' : 'else') || undefined;
-    log('condition', { expression, result, goTo });
-    return { output: { result, branch: result ? 'then' : 'else', goTo: goTo ?? null }, goTo };
+    log('condition', { expression, result, goTo, source });
+    return { output: { result, branch: result ? 'then' : 'else', goTo: goTo ?? null, ...(source === 'workflow' ? {} : { overridden: source }) }, goTo };
   },
 };

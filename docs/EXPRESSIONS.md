@@ -161,6 +161,8 @@ Filters work as in other placeholders: `{{= trigger.task.name || 'untitled' | js
 - A condition block shows its outcome and where the run went, e.g. **False → Report the failure**.
 - Skipped blocks are struck through and marked **Skipped**. The activity log says why: the expression that was false, or the condition block that jumped over them.
 
+- On an open run you can change a condition for that run only: check another expression, or send the run straight down one branch. See [CONDITION_OVERRIDES.md](CONDITION_OVERRIDES.md).
+
 ## How it is evaluated
 
 Expressions are checked when a workflow is saved or a formula is imported, so

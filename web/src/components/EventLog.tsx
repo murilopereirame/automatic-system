@@ -78,8 +78,17 @@ function describe(event: RunEvent): { label: string; tone?: string; body: ReactN
       return { label: 'Finished', body: <Collapsible summary="Output">{() => <LongText language="json" text={json(data.output)} />}</Collapsible> };
     case 'step_skipped':
       return { label: 'Block skipped', tone: 'heading', body: `${data.name}: ${data.reason}` };
-    case 'condition':
-      return { label: data.result ? 'Condition true' : 'Condition false', tone: data.result ? 'good' : 'attention', body: <><code>{data.expression}</code>{data.goTo ? ` → continues with ${data.goTo === '$end' ? 'the end of the run' : data.goTo}` : ''}</> };
+    case 'condition': {
+      // `source` says whether a person changed the condition for this run (see docs/CONDITION_OVERRIDES.md). Older runs do not have it.
+      const checked = data.source === 'branch' ? 'Branch picked on the run page' : <><code>{data.expression}</code>{data.source === 'expression' ? ' (set on the run page)' : ''}</>;
+      return { label: data.result ? 'Condition true' : 'Condition false', tone: data.result ? 'good' : 'attention', body: <>{checked}{data.goTo ? ` → continues with ${data.goTo === '$end' ? 'the end of the run' : data.goTo}` : ''}</> };
+    }
+    case 'condition_override_set': {
+      const what = data.branch ? (data.branch === 'then' ? 'treated as true' : 'treated as false') : <>checks <code>{data.expression}</code></>;
+      return { label: 'Condition changed for this run', body: <>This block's condition is {what}{data.once ? ', the next time only' : ', until you go back to the workflow condition'}.</> };
+    }
+    case 'condition_override_cleared':
+      return { label: 'Condition reset', body: "This block checks the workflow's condition again." };
     case 'agent_prompt':
     case 'claude_prompt':
       // `source` says why the prompt is not the workflow's (see docs/PAUSE_BEFORE.md). Older runs do not have it.

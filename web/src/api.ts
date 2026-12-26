@@ -1,5 +1,5 @@
 /** Typed access to the server API. The domain types are shared with the server. */
-import type { Approval, FieldSpec, OutputListing, Run, RunEvent, Settings, Workflow, WorkflowDefinition, WorkflowVersion } from '../../server/src/types.ts';
+import type { Approval, ConditionOverride, FieldSpec, OutputListing, Run, RunEvent, Settings, Workflow, WorkflowDefinition, WorkflowVersion } from '../../server/src/types.ts';
 import type { Diff } from '../../server/src/diff.ts';
 
 export type { Diff, DiffLine } from '../../server/src/diff.ts';
@@ -172,6 +172,9 @@ export const api = {
   /** The prompt a "Run Claude" block of this run uses instead of the workflow's. See docs/PAUSE_BEFORE.md. */
   setRunPrompt: (runId: string, stepId: string, prompt: string) => request<Run>('PUT', `/runs/${runId}/prompts/${stepId}`, { prompt }),
   clearRunPrompt: (runId: string, stepId: string) => request<Run>('DELETE', `/runs/${runId}/prompts/${stepId}`),
+  /** Changes how a condition of this run is decided (see docs/CONDITION_OVERRIDES.md). */
+  setRunCondition: (runId: string, stepId: string, override: ConditionOverride) => request<Run>('PUT', `/runs/${runId}/conditions/${stepId}`, override),
+  clearRunCondition: (runId: string, stepId: string) => request<Run>('DELETE', `/runs/${runId}/conditions/${stepId}`),
 
   secrets: () => request<string[]>('GET', '/secrets'),
   setSecret: (name: string, value: string) => request('PUT', `/secrets/${name}`, { value }),
