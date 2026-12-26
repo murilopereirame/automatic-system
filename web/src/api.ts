@@ -151,6 +151,8 @@ export const api = {
   cancelRun: (id: string) => request('POST', `/runs/${id}/cancel`, {}),
   retryRun: (id: string) => request('POST', `/runs/${id}/retry`, {}),
   skipStep: (id: string) => request('POST', `/runs/${id}/skip`, {}),
+  /** Moves the run to a block and continues from there. See docs/CONTINUE_FROM.md. */
+  continueFrom: (id: string, stepId: string) => request('POST', `/runs/${id}/continue-from`, { stepId }),
   /** Adds or replaces a value later blocks read as `{{vars.<name>}}`. See server/src/run-values.ts. */
   setRunValue: (id: string, name: string, value: unknown) => request<{ vars: Record<string, unknown> }>('PUT', `/runs/${id}/vars/${encodeURIComponent(name)}`, { value }),
   removeRunValue: (id: string, name: string) => request<{ vars: Record<string, unknown> }>('DELETE', `/runs/${id}/vars/${encodeURIComponent(name)}`),

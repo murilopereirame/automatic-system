@@ -46,6 +46,7 @@ flowchart LR
 | [docs/RUN_VIEW.md](docs/RUN_VIEW.md) | Layout of the run page: summary, block timeline, activity per block, block timing |
 | [docs/FORMULA.md](docs/FORMULA.md) | Formula reference: triggers, environment, notifications, blocks, templates |
 | [docs/VERSIONING.md](docs/VERSIONING.md) | Workflow versions: history, diff, rollback, history in formulas |
+| [docs/CONTINUE_FROM.md](docs/CONTINUE_FROM.md) | Continuing a run from any block: jump ahead, or run blocks again |
 | [docs/RUN-VALUES.md](docs/RUN-VALUES.md) | Adding values to a run while it is open, for the blocks after it |
 | [docs/AGENTS.md](docs/AGENTS.md) | Coding agents: the built-in ones (Claude Code, Codex, OpenCode, Grok), custom agents, access levels, adding a provider |
 | [docs/OUTPUTS.md](docs/OUTPUTS.md) | The output folder of a run: where it is, how Claude learns about it, downloads, security |

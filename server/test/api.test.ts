@@ -222,3 +222,18 @@ test('a finished run can be cleaned up through the API, one at a time or all at 
   const detail = await app.inject({ url: `/api/runs/${second.id}`, headers: auth });
   assert.ok(detail.json().run.cleanedAt);
 });
+
+test('a run can continue from a block through the API', async () => {
+  const gated = { ...definition, triggers: [], steps: [{ id: 'gate', type: 'approval', with: { message: 'ok?' } }, { id: 'after', type: 'shell', with: { command: 'echo after' } }] };
+  const workflow = (await app.inject({ method: 'POST', url: '/api/workflows', headers: auth, payload: { name: 'Continue', definition: gated } })).json();
+  const run = (await app.inject({ method: 'POST', url: `/api/workflows/${workflow.id}/run`, headers: auth, payload: {} })).json();
+  await waitForIdle();
+
+  const post = (payload: object) => app.inject({ method: 'POST', url: `/api/runs/${run.id}/continue-from`, headers: auth, payload });
+  assert.equal((await post({})).statusCode, 400);
+  assert.equal((await post({ stepId: 'nope' })).statusCode, 409);
+  assert.equal((await post({ stepId: 'after' })).statusCode, 200);
+  await waitForIdle();
+  assert.equal((await app.inject({ url: `/api/runs/${run.id}`, headers: auth })).json().run.status, 'succeeded');
+  assert.equal((await app.inject({ method: 'POST', url: '/api/runs/missing/continue-from', headers: auth, payload: { stepId: 'after' } })).statusCode, 404);
+});
