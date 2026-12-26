@@ -2,7 +2,7 @@
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { planApply } from '../engine/apply-definition.js';
-import { applyDefinition, cancelRun, cleanUpEndedRuns, cleanUpRun, removeRunValue, resolveApproval, retryRun, setConditionOverride, setPromptOverride, setRunValue, skipStep, startRun } from '../engine/engine.js';
+import { applyDefinition, cancelRun, cleanUpEndedRuns, cleanUpRun, continueFrom, removeRunValue, resolveApproval, retryRun, setConditionOverride, setPromptOverride, setRunValue, skipStep, startRun } from '../engine/engine.js';
 import { HttpError } from '../errors.js';
 import { applyInputs } from '../inputs.js';
 import { parseDefinition, parseFormula, toFormula } from '../formula.js';
@@ -335,6 +335,19 @@ export async function registerApi(app: FastifyInstance): Promise<void> {
   app.post<IdParams>('/runs/:id/skip', async (request) => {
     try {
       skipStep(request.params.id);
+    } catch (error) {
+      throw new HttpError(409, (error as Error).message);
+    }
+    return { ok: true };
+  });
+
+  /** Continues the run from a block a person picked (see docs/CONTINUE_FROM.md). */
+  app.post<IdParams>('/runs/:id/continue-from', async (request) => {
+    const stepId = (request.body as any)?.stepId;
+    if (typeof stepId !== 'string' || !stepId) throw new HttpError(400, 'stepId must be the id of a block');
+    runOr404(request.params.id);
+    try {
+      continueFrom(request.params.id, stepId);
     } catch (error) {
       throw new HttpError(409, (error as Error).message);
     }

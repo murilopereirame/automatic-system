@@ -100,3 +100,47 @@ export function sectionsOf(events: RunEvent[]): LogSection[] {
   }
   return sections;
 }
+
+/** Statuses from which the run can be moved to another block. Mirrors `continueFrom` in server/src/engine/engine.ts. */
+const CAN_CONTINUE_FROM = new Set<RunStatus>(['running', 'waiting', 'failed', 'cancelled', 'succeeded']);
+
+/** What the "Continue from here" button of a block does, for its tooltip and the question before it acts. */
+export interface ContinueFromPlan {
+  /** The button text: "Continue from here", "Run again from here". */
+  label: string;
+  /** The question asked before the run moves. */
+  confirm: string;
+  /** Ids of the blocks that are passed over (recorded as skipped). */
+  passedOver: string[];
+}
+
+/**
+ * Whether the run can continue from the block at `index`, and what that does. Undefined when it
+ * cannot: the run is queued, or its files were cleaned up. See docs/CONTINUE_FROM.md.
+ */
+export function continueFromPlan(run: Run, index: number): ContinueFromPlan | undefined {
+  const steps = run.definition.steps;
+  const target = steps[index];
+  if (!target || !CAN_CONTINUE_FROM.has(run.status) || run.cleanedAt) return undefined;
+  const name = (step: StepConfig) => `"${step.name || step.id}"`;
+  const ended = run.status === 'succeeded';
+  const passedOver = ended ? [] : steps.slice(run.stepIndex, index);
+  const stops = run.status === 'running' ? ` What ${name(steps[run.stepIndex])} is doing right now is stopped.` : '';
+  const dismisses = run.status === 'waiting' ? ` The open request of ${name(steps[run.stepIndex])} is dismissed.` : '';
+
+  if (passedOver.length > 0) {
+    const list = passedOver.map(name).join(', ');
+    return {
+      label: 'Continue from here',
+      confirm: `Continue the run from ${name(target)}?${stops}${dismisses} ${list} ${passedOver.length === 1 ? 'is' : 'are'} passed over, and later blocks see ${passedOver.length === 1 ? 'it' : 'them'} as skipped.`,
+      passedOver: passedOver.map((step) => step.id),
+    };
+  }
+  const again = steps.length - index;
+  const rest = again === 1 ? '' : ` and the ${again - 1} block${again === 2 ? '' : 's'} after it`;
+  return {
+    label: ended || index < run.stepIndex ? 'Run again from here' : 'Continue from here',
+    confirm: `Run ${name(target)}${rest} again?${stops}${dismisses} Their earlier outputs stay readable until each block runs again.`,
+    passedOver: [],
+  };
+}

@@ -1938,6 +1938,12 @@ pre.code {
   color: var(--state-color);
 }
 
+.step-details-continue {
+  align-self: center;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 .step-details-output {
   flex-basis: 100%;
   min-width: 0;

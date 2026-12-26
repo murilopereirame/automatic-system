@@ -17,7 +17,7 @@ import { useRunLog } from '../use-run-log.ts';
 import { ActivityLog } from '../run-view/ActivityLog.tsx';
 import { RunSummary } from '../run-view/RunSummary.tsx';
 import { hasCondition } from '../run-view/condition-choices.ts';
-import { stepState } from '../run-view/run-steps.ts';
+import { continueFromPlan, stepState } from '../run-view/run-steps.ts';
 import { StepDetails } from '../run-view/StepDetails.tsx';
 import { StepTimeline } from '../run-view/StepTimeline.tsx';
 import { useNow } from '../run-view/use-now.ts';
@@ -92,6 +92,10 @@ export function RunPage({ runId }: { runId: string }) {
   const stepOf = (stepId: string): StepConfig | undefined => run.definition.steps.find((step) => step.id === stepId);
   const selectedIndex = selectedStep ? run.definition.steps.findIndex((step) => step.id === selectedStep) : -1;
   const selected = run.definition.steps[selectedIndex];
+  const continuePlan = selected ? continueFromPlan(run, selectedIndex) : undefined;
+  const continueHere = () => {
+    if (selected && continuePlan && window.confirm(continuePlan.confirm)) act(api.continueFrom(run.id, selected.id));
+  };
   const triggerText = triggerSummary(run.context);
   const followToggle = (
     <label className="field checkbox inline" title="Keep the newest activity in view while the run is going">
@@ -167,7 +171,7 @@ export function RunPage({ runId }: { runId: string }) {
         <section className="card log">
           {selected ? (
             <>
-              <StepDetails run={run} step={selected} state={stepState(run, selectedIndex)} now={now} />
+              <StepDetails run={run} step={selected} state={stepState(run, selectedIndex)} now={now} continuePlan={continuePlan} onContinue={continueHere} />
               <div className="log-toolbar">
                 <button className="ghost" onClick={() => setSelectedStep(undefined)}>
                   ← All activity
