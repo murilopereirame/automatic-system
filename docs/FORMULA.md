@@ -19,6 +19,7 @@ Complete examples:
 - [`examples/clickup-to-pr.formula.yaml`](../examples/clickup-to-pr.formula.yaml): one repository, from a ClickUp task to a pull request.
 - [`examples/task-to-pull-requests.formula.yaml`](../examples/task-to-pull-requests.formula.yaml): features and bug fixes across a backend and a frontend repository. See [Several repositories](#several-repositories).
 - [`examples/act-on-comments.formula.yaml`](../examples/act-on-comments.formula.yaml): follow-up on review comments. Reads the recent comments on a task, fixes what they ask for on the task's existing branches, and replies on the task. See [Following up on a branch](#following-up-on-a-branch).
+- [`examples/label-waiting-production.formula.yaml`](../examples/label-waiting-production.formula.yaml): labels the pull requests of a task when it moves to a status. See [ClickUp task updated](#clickup-task-updated).
 
 ## Structure
 
@@ -132,9 +133,10 @@ trigger sends `{"task": {"id": "...", "name": "...", "url": "..."}}`.
 | Type | Starts a run when | Payload |
 |------|-------------------|---------|
 | `webhook` | `POST /hooks/<workflow id>/<trigger id>?secret=<hook secret>` is called | The JSON body |
-| `clickup` | A ClickUp task is assigned to you | `task.id`, `task.name`, `task.description`, `task.url`, `task.status` |
+| `clickup` | A ClickUp task is assigned to you | `task.id`, `task.name`, `task.description`, `task.url`, `task.status`, `task.tags` |
+| `clickup_updated` | A ClickUp task assigned to you changes status, gets a tag or gets a comment | `task` as above, and `event` (see [ClickUp task updated](#clickup-task-updated)) |
 
-ClickUp settings (`with`):
+Settings of `clickup` (`with`):
 
 | Key | Default | Meaning |
 |-----|---------|---------|
@@ -146,8 +148,41 @@ ClickUp settings (`with`):
 | `includeExisting` | `false` | Also run for tasks that were assigned before the workflow was enabled |
 | `webhookSecret` | `CLICKUP_WEBHOOK_SECRET` | Secret holding the signing secret ClickUp returned for the webhook |
 
-A task starts a run at most once per workflow, also when several triggers of
-the workflow notice it.
+A task starts a run at most once per workflow, also when several `clickup`
+triggers of the workflow notice it.
+
+### ClickUp task updated
+
+`clickup_updated` polls your open tasks and compares each with how it looked
+the last time. Every change starts a run of its own, so one task can start many.
+
+```yaml
+triggers:
+  - type: clickup_updated
+    with: { onStatus: true, statuses: "waiting production", onTag: false, onComment: false }
+```
+
+| `event.type` | Other fields of `event` |
+|--------------|-------------------------|
+| `status` | `status`, `previousStatus` (`null` for a task that was just assigned to you) |
+| `tag` | `tag` |
+| `comment` | `comment.id`, `.text`, `.author`, `.date`, `.resolved`, `.attachments` |
+
+Settings (`with`), besides `tokenSecret`, `assigneeId`, `teamId` and `pollSeconds`, which work as above:
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `onStatus` | `true` | Run when the status changes |
+| `statuses` | any | Only when it changes to one of these, separated by commas. Case does not matter |
+| `onTag` | `true` | Run when a tag is added |
+| `tags` | any | Only these tags, separated by commas |
+| `onComment` | `true` | Run when someone comments. Replies inside a thread are not noticed |
+| `ignoreOwnComments` | `true` | Skip comments of the token owner, so a workflow that comments does not start itself |
+| `includeExisting` | `false` | On the first poll, also run for tasks that already have one of the `statuses` |
+
+- The first poll only records how the tasks look, unless `includeExisting` is on.
+- A task that leaves a status and comes back starts a run again. Changes that are undone between two polls are not seen.
+- Comments can take a few polls to be noticed when you have many tasks, because they are read task by task.
 
 ### Formulas with a single `trigger`
 

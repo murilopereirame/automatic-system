@@ -135,6 +135,7 @@ export function deleteWorkflow(id: string): void {
   db.prepare('DELETE FROM workflows WHERE id = ?').run(id);
   deleteVersions(id);
   db.prepare('DELETE FROM trigger_seen WHERE workflow_id = ?').run(id);
+  db.prepare('DELETE FROM trigger_state WHERE workflow_id = ?').run(id);
 }
 
 /** Records an external item for a workflow. Returns false when it was already recorded. */

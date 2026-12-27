@@ -7,6 +7,9 @@ export interface ClickupTask {
   description: string;
   url: string;
   status: string;
+  tags: string[];
+  /** Changes whenever ClickUp considers the task updated. */
+  updatedAt: string;
   assignees: { id: number; username: string }[];
   attachments: { title: string; url: string }[];
   /** Present when the task was loaded with `subtasks: true`. */
@@ -69,6 +72,8 @@ function toTask(raw: any): ClickupTask {
     description: raw.markdown_description ?? raw.text_content ?? raw.description ?? '',
     url: raw.url ?? `https://app.clickup.com/t/${raw.id}`,
     status: raw.status?.status ?? '',
+    tags: (raw.tags ?? []).map((tag: any) => String(tag.name)),
+    updatedAt: String(raw.date_updated ?? ''),
     assignees: (raw.assignees ?? []).map((assignee: any) => ({ id: assignee.id, username: assignee.username })),
     attachments: (raw.attachments ?? []).map((attachment: any) => ({ title: String(attachment.title ?? attachment.id), url: String(attachment.url) })),
   };
@@ -129,6 +134,23 @@ export async function listAssignedTasks(token: string, teamId: string, assigneeI
   const query = `assignees[]=${encodeURIComponent(assigneeId)}&subtasks=true&order_by=updated&include_markdown_description=true`;
   const { tasks } = await clickupRequest<{ tasks: unknown[] }>(token, 'GET', `/team/${teamId}/task?${query}`);
   return tasks.map(toTask);
+}
+
+/** Every open task assigned to a user. Ordered by creation, so tasks do not move between pages while they are read. */
+export async function listAllAssignedTasks(token: string, teamId: string, assigneeId: string): Promise<ClickupTask[]> {
+  const query = `assignees[]=${encodeURIComponent(assigneeId)}&subtasks=true&order_by=created&include_markdown_description=true`;
+  const all: ClickupTask[] = [];
+  for (let page = 0; ; page += 1) {
+    const { tasks, last_page: lastPage } = await clickupRequest<{ tasks: unknown[]; last_page?: boolean }>(token, 'GET', `/team/${teamId}/task?${query}&page=${page}`);
+    all.push(...tasks.map(toTask));
+    if (lastPage !== false || tasks.length === 0) return all;
+  }
+}
+
+/** The 25 most recent comments of a task, oldest first, without the replies in their threads. */
+export async function listTaskComments(token: string, taskId: string): Promise<(ClickupComment & { authorId: string })[]> {
+  const { comments } = await clickupRequest<{ comments: any[] }>(token, 'GET', `/task/${encodeURIComponent(taskId)}/comment`);
+  return comments.map((raw) => ({ ...toComment(raw), authorId: String(raw.user?.id ?? '') })).sort(byDate);
 }
 
 export async function addTaskComment(token: string, taskId: string, comment: string): Promise<void> {
