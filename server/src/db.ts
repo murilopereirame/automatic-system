@@ -77,6 +77,14 @@ CREATE TABLE IF NOT EXISTS trigger_seen (
   key TEXT NOT NULL,
   PRIMARY KEY (workflow_id, key)
 );
+-- What a trigger remembers about external items between polls (see store/trigger-state.ts).
+CREATE TABLE IF NOT EXISTS trigger_state (
+  workflow_id TEXT NOT NULL,
+  trigger_id TEXT NOT NULL,
+  key TEXT NOT NULL,
+  value TEXT NOT NULL,
+  PRIMARY KEY (workflow_id, trigger_id, key)
+);
 -- Before a workflow could have several triggers, its one ClickUp trigger kept a
 -- single "baseline" marker. Markers are now per trigger id, and that trigger got the id "clickup".
 UPDATE OR IGNORE trigger_seen SET key = 'baseline:clickup' WHERE key = 'baseline';

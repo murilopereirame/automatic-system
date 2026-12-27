@@ -27,7 +27,7 @@ flowchart LR
 - **Workflows as blocks.** Build them in the web UI or write them as YAML. Both are the same data.
 - **Formulas.** Export a workflow with everything it needs (runtimes, MCP servers, Claude memory and skills, service containers, network allow list, environment variables, mounts, notification webhooks) and import it again after a redeploy.
 - **Versions with rollback.** Every save is a version. Compare any two, restore an old one (as a new version, so nothing is lost), and carry the history inside the formula.
-- **Triggers.** ClickUp task assigned to you (poll or webhook) and generic webhook. A workflow can have several, and "Run now" always works.
+- **Triggers.** ClickUp task assigned to you (poll or webhook), ClickUp task updated (status, tag or comment) and generic webhook. A workflow can have several, and "Run now" always works.
 - **Any coding agent.** Claude Code, Codex, OpenCode and Grok are built in, and a formula can add any other agent CLI. Blocks of one workflow can use different agents ([docs/AGENTS.md](docs/AGENTS.md)).
 - **Human in the loop.** Approval blocks pause a run. Reject with a comment and Claude reworks it.
 - **Edit while it runs.** Apply a saved workflow to runs that already started: finished blocks keep their results, the rest use the new blocks.

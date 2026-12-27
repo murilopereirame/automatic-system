@@ -1,0 +1,79 @@
+apiVersion: autoworker/v1
+kind: Formula
+metadata:
+  name: Label pull requests waiting production
+  description: When a ClickUp task assigned to me moves to "Waiting Production", adds the "waiting production" label to its open pull requests.
+  enabled: true
+triggers:
+  - id: clickup_status
+    type: clickup_updated
+    with:
+      pollSeconds: 60
+      onStatus: true
+      statuses: waiting production
+      onTag: false
+      onComment: false
+      # Also label the tasks that are already in the status when this is first enabled.
+      includeExisting: true
+inputs:
+  - name: task.id
+    label: ClickUp task id
+    type: text
+    required: true
+environment:
+  network:
+    allow:
+      - api.github.com
+  env:
+    REPOS: your-org/backend your-org/frontend
+    LABEL: waiting production
+  secrets:
+    - GITHUB_TOKEN
+notifications:
+  - name: phone
+    url: https://ntfy.sh/{{secrets.NTFY_TOPIC | url}}
+    headers:
+      Content-Type: text/plain
+      Title: "{{title}}"
+    body: "{{message}}"
+cleanup:
+  when: succeeded
+steps:
+  - id: label
+    type: shell
+    name: Label the open pull requests of the task
+    with:
+      cwd: .
+      command: |
+        set -euo pipefail
+        export TASK_ID='{{trigger.task.id}}'
+        [[ "$TASK_ID" =~ ^[A-Za-z0-9]+$ ]] || { echo "Not a ClickUp task id: $TASK_ID"; exit 1; }
+
+        # A pull request belongs to the task when its branch or title has the task id as a whole word,
+        # e.g. 86ajhzze9-compliance-labels, fix/86ajhzze9 or "[86ajhzze9] Compliance labels".
+        FILTER='.[]
+          | select([.head.ref, .title] | any(test("(^|[^a-z0-9])" + env.TASK_ID + "([^a-z0-9]|$)"; "i")))
+          | [.number, .html_url, (any(.labels[]; .name == env.LABEL) | tostring)] | @tsv'
+
+        FOUND=0
+        for REPO in $REPOS; do
+          PULLS=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" --jq "$FILTER")
+          while IFS=$'\t' read -r NUMBER URL LABELLED; do
+            [ -n "$NUMBER" ] || continue
+            FOUND=$((FOUND + 1))
+            if [ "$LABELLED" = true ]; then
+              echo "Already labelled: $URL"
+            else
+              gh api --method POST "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=$LABEL" --silent
+              echo "Labelled: $URL"
+            fi
+          done <<< "$PULLS"
+        done
+        [ "$FOUND" -gt 0 ] || echo "No open pull request found"
+  - id: notify_done
+    type: notify
+    name: Tell me what was labelled
+    with:
+      message: |-
+        Waiting production: {{= coalesce(trigger.task.name, trigger.task.id) }}
+        {{steps.label.output.output}}

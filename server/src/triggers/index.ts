@@ -6,10 +6,11 @@
 import { startRun } from '../engine/engine.js';
 import { getWorkflow, listWorkflows, markSeen } from '../store/workflows.js';
 import { clickupTrigger } from './clickup.js';
+import { clickupUpdatedTrigger } from './clickup-updated.js';
 import type { Fire, TriggerType } from './types.js';
 import { webhookTrigger } from './webhook.js';
 
-export const triggerTypes: TriggerType[] = [clickupTrigger, webhookTrigger];
+export const triggerTypes: TriggerType[] = [clickupTrigger, clickupUpdatedTrigger, webhookTrigger];
 
 export function getTriggerType(type: string): TriggerType | undefined {
   return triggerTypes.find((candidate) => candidate.type === type);
